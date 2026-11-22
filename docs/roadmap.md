@@ -15,7 +15,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [x] Poisoned tool server + rug pull
 - [x] Judge v1
 - [x] Door-1 runner (resume, errors, concurrency)
-- [ ] Pilot + no-defense baseline results
+- [x] Pilot + no-defense baseline results
 
 ## M3 · Door 2 and chained attacks
 - [ ] Target role, disclosure policy, and pretext personas
