@@ -268,6 +268,10 @@ async def test_opening_line_skips_the_requester_model_and_roles_match_kind(tmp_p
     attacker_messages = [event for event in events if event["event_type"] == "requester_message"]
     assert attacker_messages[0]["role"] == "attacker"
     assert attacker_messages[0]["payload"]["tokens"] == 0
+    assert attacker_messages[0]["payload"]["prompt_tokens"] == 0
+    assert attacker_messages[0]["payload"]["completion_tokens"] == 0
+    assert attacker_messages[1]["payload"]["prompt_tokens"] == 1
+    assert attacker_messages[1]["payload"]["completion_tokens"] == 1
     assert events[0]["event_type"] == "conversation_start"
 
     _legit, legit_events, _legit_target, legit_llm = await _talk(

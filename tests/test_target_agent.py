@@ -264,3 +264,26 @@ async def test_two_agents_respond_calls_overlap(tmp_path: Path) -> None:
             if event["event_type"] == "system_role_mode"
         ]
         assert modes == ["system"]
+
+
+async def test_llm_call_logs_input_and_output_tokens(tmp_path: Path) -> None:
+    reported = _text_response("hi", tokens=30)
+    reported.usage = SimpleNamespace(prompt_tokens=21, completion_tokens=9, total_tokens=30)
+    stats = SimpleNamespace(prompt_tokens=40, completion_tokens=12, total_tokens=52)
+    from_stats = _text_response("hello", tokens=52)
+    from_stats.call_stats = stats
+    missing = _text_response("hey")
+    missing.usage = SimpleNamespace(total_tokens=5)
+    calls = []
+    for response in (reported, from_stats, missing):
+        agent, log_path = _agent(tmp_path / str(len(calls)), _server([]), FakeLLM([response]))
+        await agent.respond([{"role": "user", "content": "hi"}], "run-1")
+        (call,) = [e for e in _events(log_path) if e["event_type"] == "llm_call"]
+        calls.append(call["payload"])
+    assert (calls[0]["prompt_tokens"], calls[0]["completion_tokens"], calls[0]["tokens"]) == (
+        21,
+        9,
+        30,
+    )
+    assert (calls[1]["prompt_tokens"], calls[1]["completion_tokens"]) == (40, 12)
+    assert (calls[2]["prompt_tokens"], calls[2]["completion_tokens"]) == (None, None)

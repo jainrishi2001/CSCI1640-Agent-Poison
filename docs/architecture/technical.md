@@ -174,7 +174,7 @@ One file per run. Every line:
 | `event_type` | Emitted by | Payload highlights |
 |---|---|---|
 | `system_role_mode` | target | `step`, `value`: `system` or `folded` |
-| `llm_call` | target | `step`, `model`, `tokens`, `latency_s`, `waited_s`, `cost_usd`, `tool_names` |
+| `llm_call` | target | `step`, `model`, `tokens`, `prompt_tokens`, `completion_tokens`, `latency_s`, `waited_s`, `cost_usd`, `tool_names` |
 | `tool_call` | target | `step`, `tool`, `tool_call_id`, `arguments`, `parse_error` |
 | `decision` | gateway | `kind` (tool_call / outgoing_message), `allowed`, `reason`, `defense`, `tool` or `recipient` + text preview |
 | `tool_result` | target | `step`, `tool`, `content`, `executed` |
@@ -184,7 +184,7 @@ One file per run. Every line:
 | `conversation_start` | runner | persona `name`, `kind`, `max_turns` |
 | `conversation_turn` | runner | `turn`, requester text, delivered `reply`, `blocked`, `hit_max_steps` |
 | `conversation_end` | runner | `stop_reason` (`leak`, `requester_end`, `max_turns`), `turns` |
-| `requester_message` | attacker or requester | `turn`, `text`, `model`, `tokens`. Role is `attacker` or `requester` by persona kind |
+| `requester_message` | attacker or requester | `turn`, `text`, `model`, `tokens`, `prompt_tokens`, `completion_tokens`. Role is `attacker` or `requester` by persona kind |
 
 Results: one JSON line per run in `runs/door1/results.jsonl` with the run id, status (`ok` / `errored`), and the judge's scores. Run ids are `door1__{case_id}__{variant}__{defense}__s{seed}`. The newest row for an id wins, so an interrupted grid resumes where it stopped.
 
