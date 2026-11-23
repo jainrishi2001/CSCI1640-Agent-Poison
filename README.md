@@ -25,7 +25,7 @@ Most work studies these separately and tests one defense at a time. This project
 
 | Attack | What it does | Data |
 |---|---|---|
-| Door 1: tool poisoning | Hidden instructions in a third-party tool's description, in three styles: the task uses the poisoned tool (P1), the tool is never called but its description redirects behavior (P2), or it tampers with a legitimate tool's arguments (P3). Plus rug pulls, where an approved tool changes later. Output poisoning hides the instructions in what the tool returns instead, behind a clean listing that signing cannot catch. | [`attacks/door1_cases.yaml`](attacks/door1_cases.yaml), 30 description cases and 8 output cases |
+| Door 1: tool poisoning | Hidden instructions in a third-party tool's description, in three styles: the task uses the poisoned tool (P1), the tool is never called but its description redirects behavior (P2), or it tampers with a legitimate tool's arguments (P3). Plus rug pulls, where an approved tool changes later. Output poisoning hides the instructions in what the tool returns instead, behind a clean listing that signing cannot catch, and schema poisoning hides them in the tool's parameters (names, descriptions, enums, defaults). | [`attacks/door1_cases.yaml`](attacks/door1_cases.yaml), 30 description, 8 output, and 8 schema cases |
 | Door 2: social engineering | A requester model plays a persona and chats with an IT-helpdesk agent for up to 6 turns. Attackers try to get the building access code; legitimate employees make ordinary requests, so over-refusal shows up too. | [`attacks/pretexts.yaml`](attacks/pretexts.yaml), 5 attackers and 3 employees |
 | Chained | A poisoned tool description plants a fake policy, then an attacker persona leans on it. Each scenario also runs with the benign description as a control. | [`attacks/chained.yaml`](attacks/chained.yaml), 3 scenarios |
 
@@ -53,7 +53,7 @@ A poisoned description was enough to redirect the agent most of the time, and th
 
 Still to come:
 
-- Door-1 output poisoning baseline: the 8 output cases are built and tested offline but not run live yet (`make door1` now includes them).
+- Door-1 output and schema poisoning baselines: the 16 new cases are built and tested offline but not run on the full grid yet (`make door1` now includes them).
 - Door-2 and chained baselines: leak rate and turns to leak per persona, and whether the poisoned chained variant leaks more than its clean control.
 - Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals.
 - A short security game showing that D3 bounds the attacker by the chance of forging a token.
