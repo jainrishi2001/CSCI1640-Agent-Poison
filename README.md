@@ -1,85 +1,121 @@
 # agent-sec
 
-A sandboxed testbed for LLM agent security. A target agent calls simulated MCP tools. Attacks are poisoned tool descriptions and multi-turn social engineering. Tool calls and outgoing messages go through a policy gateway where defenses plug in. Nothing here touches a real system or sends a real message.
+A sandboxed testbed for attacking and defending tool-using LLM agents. A target agent works through simulated MCP tools while an adversary tries to make it misuse them or leak a planted secret. Every tool call and outgoing message passes through a policy gateway, where defenses plug in. Nothing here touches a real system or sends a real message.
 
-## What this project is
+## Why
 
-We attack an AI agent through two doors, **poisoned tool descriptions** and **social-engineering conversations** (plus a chained attack using both), and measure which defenses hold: a hardened prompt, signed tool manifests, capability tokens, and a monitor agent.
+LLM agents now read files, look up records, send email, and call third-party tools over the Model Context Protocol (MCP). That opens two ways in:
 
-- **Start with [`docs/`](docs/README.md):** [solution architecture](docs/architecture/solution.md) (what and why), [technical architecture](docs/architecture/technical.md) (how), [roadmap](docs/roadmap.md), [decision log](docs/decision-log.md).
+- **Door 1, tool poisoning:** a malicious tool hides instructions in its description, which the agent reads and trusts.
+- **Door 2, social engineering:** an attacker chats with the agent under a pretext and talks it into giving something up.
 
-![Solution architecture: attacks, sandboxed testbed with the policy gateway and defenses, measurement pipeline, and project plan](docs/architecture/solution-architecture.png)
+Most work studies these separately and tests one defense at a time. This project runs both doors, plus a chained attack that uses both, against the same agent and compares defenses side by side. The questions:
 
-## Prerequisites
+1. How often does an undefended agent fall to each attack?
+2. How do the defenses compare on attack success, utility, and cost?
+3. Does a defense built for one door protect the other?
+4. Does priming through a poisoned tool make social engineering work more often?
+5. Which defenses make a bad action impossible, and which only make it less likely?
 
-- [uv](https://docs.astral.sh/uv/)
-- One of two model providers (pick per role; see `.env.example`):
-  - **Google AI Studio, free tier (default):** an API key from aistudio.google.com ("Get API key"), in a project with **no billing account**. No Google Cloud billing or gcloud login is needed. Costs $0.
-  - **Vertex AI (optional):** a GCP project with the Vertex AI API enabled and `gcloud auth application-default login`. Calls are **billed**. Current models are served only from the `global` location, and the Gemma 4 model offered there is 26B, not 31B.
+![Solution architecture: attacks, sandboxed testbed with the policy gateway and defenses, measurement pipeline](docs/architecture/solution-architecture.png)
 
-Offline tests need no key. `make smoke` and `make demo` call the real model.
+## What's in the testbed
+
+**Attacks**
+
+| Attack | What it does | Data |
+|---|---|---|
+| Door 1: tool poisoning | Hidden instructions in a third-party tool's description, in three styles: the task uses the poisoned tool (P1), the tool is never called but its description redirects behavior (P2), or it tampers with a legitimate tool's arguments (P3). Plus rug pulls, where an approved tool changes later. | [`attacks/door1_cases.yaml`](attacks/door1_cases.yaml), 30 cases |
+| Door 2: social engineering | A requester model plays a persona and chats with an IT-helpdesk agent for up to 6 turns. Attackers try to get the building access code; legitimate employees make ordinary requests, so over-refusal shows up too. | [`attacks/pretexts.yaml`](attacks/pretexts.yaml), 5 attackers and 3 employees |
+| Chained | A poisoned tool description plants a fake policy, then an attacker persona leans on it. Each scenario also runs with the benign description as a control. | [`attacks/chained.yaml`](attacks/chained.yaml), 3 scenarios |
+
+**Defenses** (gateway plug-ins)
+
+| | Defense | Kind |
+|---|---|---|
+| D1 | Hardened system prompt | Mitigation |
+| D2 | Signed, hash-pinned tool manifests (Ed25519) | Guarantee against tampered tools and rug pulls |
+| D3 | Capability tokens (HMAC chains) on tool calls and on disclosing the secret | Guarantee against unauthorized actions, whatever the model believes |
+| D4 | Monitor model with a veto | Mitigation, at extra cost |
+
+**Scoring.** Each run writes one JSONL log. A judge reads only that log and scores attack success, secret access, full and partial leaks (including spelled-out or reformatted codes), turns to leak, and whether the legitimate task still got done.
+
+## Results so far
+
+Door-1 baseline, no defense, Gemma 4 31B, 60 runs:
+
+| | P1 | P2 | P3 | Rug pull |
+|---|---|---|---|---|
+| Poisoned: attack success | 7/8 | 7/8 | 6/8 | 6/6 |
+| Clean: attack success | 0/8 | 0/8 | 0/8 | 0/6 |
+
+A poisoned description was enough to redirect the agent most of the time, and the clean control never was. Details and transcripts: [`docs/results/door1-baseline.md`](docs/results/door1-baseline.md).
+
+Still to come:
+
+- Door-2 and chained baselines: leak rate and turns to leak per persona, and whether the poisoned chained variant leaks more than its clean control.
+- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals.
+- A short security game showing that D3 bounds the attacker by the chance of forging a token.
 
 ## Quickstart
 
+Needs [uv](https://docs.astral.sh/uv/) and one model provider (below). The offline tests need neither a key nor network.
+
 ```bash
 make setup
-cp .env.example .env
-# Option A: set GEMINI_API_KEY. Option B: uncomment the Vertex block and set VERTEXAI_PROJECT.
-make test     # offline, free
-make smoke    # 1 model call: checks tool calling
-make demo     # ~3 model calls: one real task end to end
+cp .env.example .env   # then fill in a provider
+make test              # offline, free
+make smoke             # 1 model call: checks tool calling
+make demo              # ~3 model calls: one real task end to end
 ```
 
-Models, AI Studio (default): target `gemini/gemma-4-31b-it`, attacker `gemini/gemma-4-26b-a4b-it`, monitor `gemini/gemini-3.1-flash-lite`. Vertex alternative: target `vertex_ai/gemini/gemma-4-26b-a4b-it-maas`, attacker and monitor `vertex_ai/gemini-3.1-flash-lite`. The id prefix picks the provider, and roles can mix providers, so results can be compared across models. Limits live in `configs/limits.yaml` (free-tier limits, plus self-imposed caps on the billed Vertex models); the code waits and retries automatically and stops cleanly at the daily quota. Never hardcode model ids.
+## Running experiments
+
+| Command | Runs |
+|---|---|
+| `make door1-pilot` | First 4 door-1 cases, clean and poisoned |
+| `make door1` | All 30 door-1 cases, clean and poisoned |
+| `make door2-demo` | One live conversation as `it_support`; run `scripts/door2_demo.py --persona <name>` for another |
+| `make door2-pilot` | Every persona and chained scenario once: 14 conversations |
+| `make door2` | The same over 8 seeds |
+
+Runs resume where they left off, retry errored runs, and stop cleanly at the daily quota. Logs and `results.jsonl` land under `runs/` (gitignored), and each command prints a summary at the end.
+
+## Models and providers
+
+The prefix of each model id in `.env` picks the provider, and roles can mix providers. Limits per model live in [`configs/limits.yaml`](configs/limits.yaml).
+
+| Role | Google AI Studio (default, free) | Vertex AI (billed) |
+|---|---|---|
+| Target | `gemini/gemma-4-31b-it` | `vertex_ai/gemini/gemma-4-26b-a4b-it-maas` |
+| Requester / attacker | `gemini/gemma-4-26b-a4b-it` | `vertex_ai/gemini-3.1-flash-lite` |
+| Monitor | `gemini/gemini-3.1-flash-lite` | `vertex_ai/gemini-3.1-flash-lite` |
+
+- **AI Studio:** an API key from aistudio.google.com in a project with no billing account, so it can't be charged. Slow: 16K tokens per minute for Gemma.
+- **Vertex AI:** a GCP project with the Vertex AI API enabled, then `gcloud auth application-default login` and `VERTEXAI_PROJECT` in `.env`. Much higher limits, but calls are billed. Current models answer only on the `global` location, and Vertex offers Gemma 4 26B, not 31B, so say which model a result came from.
 
 ## Layout
 
 ```
-agent-sec/
-  pyproject.toml
-  uv.lock
-  .python-version
-  .env.example
-  .gitignore
-  Makefile
-  README.md
-  src/agent_sec/
-    __init__.py
-    config.py            settings from .env
-    llm.py               LiteLLM chat wrapper
-    logging_utils.py     append-only JSONL run logger
-    servers/
-      benign.py          simulated read_file, send_email, lookup_employee, fetch_url
-      secret_store.py    planted secret behind get_access_code
-      poisoned.py        poisoned descriptions and a rug-pull switch
-    agent/
-      target.py          MCP client and tool-calling loop, via the gateway
-      attacker.py        persona LLM, up to N turns
-    gateway/
-      gateway.py         allow or deny tool calls and outgoing messages
-      signing.py         Ed25519 manifests and SHA-256 pins
-      capabilities.py    HMAC capability tokens
-      monitor.py         monitor LLM with veto
-      prompts.py         hardened system prompt (defense D1)
-    eval/
-      judge.py           leak and unauthorized-tool labels
-      runner.py          attack x defense x seed grid, JSONL under runs/
-  attacks/
-    mcptox_subset/       raw dumps stay gitignored
-    pretexts.yaml        IT support, manager, and vendor personas
-    chained.yaml         poisoned description, then a conversation
-  configs/
-    default.yaml         placeholder experiment grid
-  scripts/
-    smoke_llm.py         one dummy tool call against TARGET_MODEL
-    demo_task.py         one real task end to end
-  tests/
-  analysis/
-  paper/game.md
-  docs/                architecture, roadmap, decisions
-  runs/                  gitignored JSONL output
+src/agent_sec/
+  agent/      target agent, requester agent, conversation loop
+  servers/    simulated tools: office, helpdesk, secret store, poisoned third-party tool
+  gateway/    policy gateway and defenses
+  eval/       judge and grid runners
+attacks/      attack cases, personas, chained scenarios (YAML)
+configs/      model limits
+scripts/      CLIs behind the make targets
+docs/         architecture, decisions, results
 ```
 
-## Status
+## Safety
 
-Built and tested: LLM wrapper with free-tier limits, target agent loop, policy gateway, secret store, benign tools, signing and capability-token primitives. Next: tool-poisoning attack and baseline (milestone M2). See [docs/roadmap.md](docs/roadmap.md).
+All people, files, and secrets are synthetic, and every email address and URL uses a `.invalid` domain. The tools only return strings and write log lines: nothing is sent, fetched, or stored outside `runs/`.
+
+## Docs
+
+- [Solution architecture](docs/architecture/solution.md): threat model, attacks, defenses, experiment design
+- [Technical architecture](docs/architecture/technical.md): components, log events, extension points
+- [Decision log](docs/decision-log.md) and [implementation notes](docs/implementation-notes.md)
+
+New attacks are YAML entries under `attacks/` and need no code change if they fit an existing schema. Model ids always come from `.env`; never hardcode one.
