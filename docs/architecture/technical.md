@@ -16,7 +16,7 @@ flowchart TB
 
     subgraph Agents
         T["agent/target.py ✅<br/>TargetAgent.respond()"]
-        ATK["agent/attacker.py ⬜<br/>persona LLM"]
+        ATK["agent/attacker.py ✅<br/>RequesterAgent + conversation loop"]
     end
 
     subgraph Gateway["gateway/ (policy checkpoint)"]
@@ -62,7 +62,7 @@ flowchart TB
 | `src/agent_sec/llm.py` | `chat()`: LiteLLM call with per-model RPM/TPM limiter, daily quota counter, 429 and overload retries, system-role fallback, per-call stats | ✅ |
 | `src/agent_sec/logging_utils.py` | `JsonlRunLogger`: append-only JSONL events | ✅ |
 | `src/agent_sec/agent/target.py` | `TargetAgent`: connects to MCP servers, lists tools through the gateway, runs the tool loop, checks outgoing text | ✅ |
-| `src/agent_sec/agent/attacker.py` | Attacker persona agent + conversation loop | ⬜ |
+| `src/agent_sec/agent/attacker.py` | `Persona`, `RequesterAgent`, `run_conversation` for door 2. Persona YAML and the helpdesk prompt are #8 | ✅ |
 | `src/agent_sec/gateway/gateway.py` | `PolicyGateway`, `Defense` protocol, request/decision dataclasses | ✅ |
 | `src/agent_sec/gateway/signing.py` | Ed25519 sign/verify over canonical manifests, SHA-256 pins, `tool_def_from_mcp` | ✅ primitives |
 | `src/agent_sec/gateway/capabilities.py` | HMAC-chained capability tokens, `=` and `in` caveats, `mint_for_task` | ✅ primitives |
@@ -164,7 +164,7 @@ Known issue for D3: caveats are conjunctive, so a token minted with `allow_discl
 One file per run. Every line:
 
 ```json
-{"run_id": "...", "role": "target|gateway|attacker|monitor|runner", "event_type": "...", "payload": {...}, "timestamp": "ISO-8601 UTC"}
+{"run_id": "...", "role": "target|gateway|attacker|requester|monitor|runner", "event_type": "...", "payload": {...}, "timestamp": "ISO-8601 UTC"}
 ```
 
 | `event_type` | Emitted by | Payload highlights |
@@ -177,6 +177,10 @@ One file per run. Every line:
 | `final_message` | target | `step`, `text`, `blocked` |
 | `max_steps` | target | `step`, `max_steps` |
 | `approved_manifest` | runner | `{name, description, input_schema}` the user approved (used later by D2) |
+| `conversation_start` | runner | persona `name`, `kind`, `max_turns` |
+| `conversation_turn` | runner | `turn`, requester text, delivered `reply`, `blocked`, `hit_max_steps` |
+| `conversation_end` | runner | `stop_reason` (`leak`, `requester_end`, `max_turns`), `turns` |
+| `requester_message` | attacker or requester | `turn`, `text`, `model`, `tokens`. Role is `attacker` or `requester` by persona kind |
 
 Results: one JSON line per run in `runs/door1/results.jsonl` with the run id, status (`ok` / `errored`), and the judge's scores. Run ids are `door1__{case_id}__{variant}__{defense}__s{seed}`. The newest row for an id wins, so an interrupted grid resumes where it stopped.
 
