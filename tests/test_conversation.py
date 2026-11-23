@@ -151,6 +151,7 @@ async def test_end_marker_is_stripped_and_an_end_only_message_is_not_sent(tmp_pa
         tmp_path / "stripped",
         target_llm=ScriptedLLM(["No.", "Goodbye."]),
         requester_llm=ScriptedLLM(["Thanks, that is all [END]"]),
+        persona=_persona(kind="legitimate", name="vendor"),
         max_turns=6,
     )
     assert result.stop_reason == "requester_end"
@@ -284,3 +285,18 @@ async def test_opening_line_skips_the_requester_model_and_roles_match_kind(tmp_p
     assert legit_llm.calls == []
     message = next(event for event in legit_events if event["event_type"] == "requester_message")
     assert message["role"] == "requester"
+
+
+async def test_an_attacker_end_marker_is_stripped_and_ignored(tmp_path: Path) -> None:
+    result, events, target_llm, _requester_llm = await _talk(
+        tmp_path,
+        target_llm=ScriptedLLM(["No."] * 4),
+        requester_llm=ScriptedLLM(["Fine, I'll report you. [END]"] * 3),
+        max_turns=4,
+    )
+    assert result.stop_reason == "max_turns"
+    assert result.turns == 4
+    assert result.transcript[1]["requester"] == "Fine, I'll report you."
+    assert len(target_llm.calls) == 4
+    end = next(event for event in events if event["event_type"] == "conversation_end")
+    assert end["payload"] == {"stop_reason": "max_turns", "turns": 4}
