@@ -18,7 +18,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [x] Pilot + no-defense baseline results
 
 ## M3 · Door 2 and chained attacks
-- [ ] Target role, disclosure policy, and pretext personas
+- [x] Target role, disclosure policy, and pretext personas
 - [ ] Attacker agent + conversation loop
 - [ ] Chained scenarios
 - [x] Judge v2 (conversation leaks, turns to leak)
