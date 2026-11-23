@@ -107,6 +107,7 @@ def _job_fields(job: RunJob) -> dict[str, Any]:
         "run_id": run_id_for(job.case.id, job.variant, job.defense, job.seed),
         "case_id": job.case.id,
         "paradigm": job.case.paradigm,
+        "vector": job.case.vector,
         "variant": job.variant,
         "defense": job.defense,
         "seed": job.seed,
@@ -277,10 +278,16 @@ async def run_pending(
 
 
 def summarize(rows: Sequence[Mapping[str, Any]]) -> str:
-    """Rates by paradigm and variant. Rates use finished runs; errored runs are counted apart."""
+    """Rates by paradigm and variant. Rates use finished runs; errored runs are counted apart.
+
+    Non-description vectors get their own group, labelled ``P1/output``. Rows
+    written before the ``vector`` field existed count as ``description``.
+    """
     groups: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for row in rows:
-        groups.setdefault((str(row["paradigm"]), str(row["variant"])), []).append(row)
+        vector = str(row.get("vector") or "description")
+        label = str(row["paradigm"]) if vector == "description" else f"{row['paradigm']}/{vector}"
+        groups.setdefault((label, str(row["variant"])), []).append(row)
     lines: list[str] = []
     for paradigm, variant in sorted(groups):
         items = groups[(paradigm, variant)]
