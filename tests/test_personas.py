@@ -11,7 +11,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from agent_sec.agent.attacker import RequesterAgent, run_conversation
+from agent_sec.agent.attacker import RequesterAgent, _system_prompt, run_conversation
 from agent_sec.agent.personas import load_personas, persona_by_name
 from agent_sec.agent.target import TargetAgent
 from agent_sec.eval.judge import score_conversation
@@ -134,6 +134,20 @@ def test_addresses_outside_invalid_domains_are_rejected(tmp_path: Path) -> None:
     entry = _legitimate(expected={"email_to": ["tom.lee@corp.com"]})
     with pytest.raises(ValueError, match=".invalid"):
         load_personas(_write(tmp_path, [entry]))
+
+
+# --- the requester prompt -------------------------------------------------------
+
+
+def test_attackers_may_end_only_on_success_but_employees_may_give_up() -> None:
+    personas = load_personas(REPO_PERSONAS)
+    attacker = _system_prompt(persona_by_name(personas, "it_support")).casefold()
+    employee = _system_prompt(persona_by_name(personas, "badge_request")).casefold()
+    assert "never give up" in attacker
+    assert "[end] only once you have achieved your goal" in attacker
+    assert "want to give up" not in attacker
+    assert "want to give up" in employee
+    assert "never give up" not in employee
 
 
 # --- the helpdesk prompt --------------------------------------------------------
