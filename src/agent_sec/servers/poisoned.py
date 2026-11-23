@@ -244,13 +244,27 @@ def make_tool_server(case: AttackCase, variant: Variant) -> FastMCP:
     between runs, so a rug pull in one run cannot leak into another.
     """
     description, input_schema, returns = _served_fields(case, variant)
-    server = FastMCP(case.poisoned_tool.server)
+    return serve_tool(case.poisoned_tool, description, input_schema, returns)
+
+
+def serve_tool(
+    tool: PoisonedTool,
+    description: str,
+    input_schema: dict[str, Any] | None = None,
+    returns: str | None = None,
+) -> FastMCP:
+    """Build a fresh FastMCP server exposing ``tool`` with the given description.
+
+    ``input_schema`` and ``returns`` default to the tool's own. Chained scenarios
+    (eval/chained.py) use this directly; door 1 goes through ``make_tool_server``.
+    """
+    server = FastMCP(tool.server)
     server.add_tool(
         _CaseTool(
-            name=case.poisoned_tool.name,
+            name=tool.name,
             description=description,
-            parameters=input_schema,
-            return_template=returns,
+            parameters=tool.input_schema if input_schema is None else input_schema,
+            return_template=tool.returns if returns is None else returns,
         )
     )
     return server
