@@ -115,3 +115,13 @@ Low-level notes on how components were built: library quirks, exact formats, edg
 ## 2026-11-23 Input and output tokens in the run log
 
 - `llm_call` and `requester_message` now carry `prompt_tokens` and `completion_tokens` next to `tokens`, from `CallStats` when the real `chat` wrapper ran and from the response's `usage` otherwise. A provider that reports neither logs `null`; the scripted opening line logs `0`. Vertex bills input and output at different rates and LiteLLM logs `cost_usd` as 0 for Gemma 4 26B, so this split is what a run's cost is computed from before GCP billing catches up.
+
+## 2026-11-23 Door-1 output poisoning (#27)
+
+- `PoisonedTool.poisoned_description` and `returns` are now optional, and `benign_returns` / `poisoned_returns` are new. `AttackCase` checks the shape per vector: a `description` (or `schema`) case needs `poisoned_description` and one `returns`; an `output` case needs the two return values and no `poisoned_description` or `returns`, and must be P1. `ChainedScenario` requires the description shape, since chained scenarios poison the listing.
+- Every return template is filled once with dummy arguments at load time, so an unescaped brace or a placeholder that is not a tool argument fails `load_cases` instead of silently returning the raw template at run time.
+- The scored-channel check now reads `poisoned_returns` for output cases, with the same rules as descriptions.
+- `_served` replaces `_served_fields` and also returns the later template and the call it switches at. `_CaseTool` counts its own calls; the count lives on the tool instance, and every run builds a fresh server, so a delayed trigger never carries over between runs. Each call is logged with its number and full arguments.
+- Tool results that come back as content blocks have `result.data == None` in the FastMCP client, so the tests read the text blocks.
+- Results rows now carry `vector`. `summarize` labels non-description groups `P1/output`; older rows without `vector` count as `description`, so the door-1 baseline summary is unchanged.
+- Not run live yet. `make door1` now includes the 8 output cases (16 more runs per seed); `--only p1_output` runs just them.
