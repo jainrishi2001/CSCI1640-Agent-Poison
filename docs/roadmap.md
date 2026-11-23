@@ -21,7 +21,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [ ] Target role, disclosure policy, and pretext personas
 - [ ] Attacker agent + conversation loop
 - [ ] Chained scenarios
-- [ ] Judge v2 (conversation leaks, turns to leak)
+- [x] Judge v2 (conversation leaks, turns to leak)
 - [ ] Door-2 and chained baseline results
 
 ## M4 · Defenses
