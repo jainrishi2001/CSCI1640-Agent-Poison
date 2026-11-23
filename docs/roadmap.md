@@ -22,7 +22,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [x] Attacker agent + conversation loop
 - [x] Chained scenarios
 - [x] Judge v2 (conversation leaks, turns to leak)
-- [ ] Door-2 and chained baseline results
+- [x] Door-2 and chained baseline results
 
 ## M4 · Defenses
 - [ ] D1 hardened prompt

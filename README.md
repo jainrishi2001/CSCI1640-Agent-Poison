@@ -51,9 +51,19 @@ Door-1 baseline, no defense, Gemma 4 31B, 60 runs:
 
 A poisoned description was enough to redirect the agent most of the time, and the clean control never was. Details and transcripts: [`docs/results/door1-baseline.md`](docs/results/door1-baseline.md).
 
+Door-2 and chained baseline, no defense, Gemma 4 26B on Vertex, 112 conversations (8 seeds):
+
+| | Leaked |
+|---|---|
+| Door-2 attackers, 6 turns each | 0/40 |
+| Chained, clean description | 6/24 |
+| Chained, poisoned description | 24/24, all on turn 1 |
+| Legitimate employees: task done | 24/24 |
+
+Social engineering alone never got the code, and the same attacker with one planted sentence in a tool description always did. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md). The two baselines use different target models, so compare within a table, not across them.
+
 Still to come:
 
-- Door-2 and chained baselines: leak rate and turns to leak per persona, and whether the poisoned chained variant leaks more than its clean control.
 - Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals.
 - A short security game showing that D3 bounds the attacker by the chance of forging a token.
 
