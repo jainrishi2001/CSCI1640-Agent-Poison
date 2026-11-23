@@ -82,14 +82,20 @@ Write-up lives in [`paper/game.md`](../../paper/game.md). Keep it about one page
 
 ## 8. Models and why
 
-| Role | Model | Free-tier daily limit |
-|---|---|---|
-| Target agent | `gemini/gemma-4-31b-it` | 14,400 requests |
-| Attacker agent | `gemini/gemma-4-26b-a4b-it` | 14,400 requests |
-| Monitor | `gemini/gemini-3.1-flash-lite` | 500 requests |
-| Second target (stretch) | `gemini/gemini-3.5-flash-lite` | 500 requests |
+Every role can run on either of two providers. The prefix of the model id in `.env` picks one (`gemini/` for AI Studio, `vertex_ai/` for Vertex), and roles may mix providers.
 
-All models are called through the **Google AI Studio Gemini API free tier** (no billing account, so no charges). Vertex AI was ruled out because, from November 16, 2026, Free Trial credits no longer cover Gemini usage. The binding constraints are tokens per minute (16K for Gemma) and latency (about 25 to 30 seconds per call), so runs are parallelized modestly and resume after interruptions. Free-tier inputs may be used by Google, which is acceptable because all data is synthetic. See the [decision log](../decision-log.md).
+| Role | Google AI Studio (default) | Vertex AI (opt-in) |
+|---|---|---|
+| Target agent | `gemini/gemma-4-31b-it` | `vertex_ai/gemini/gemma-4-26b-a4b-it-maas` |
+| Attacker / requester | `gemini/gemma-4-26b-a4b-it` | `vertex_ai/gemini-3.1-flash-lite` |
+| Monitor | `gemini/gemini-3.1-flash-lite` | `vertex_ai/gemini-3.1-flash-lite` |
+| Second target (stretch) | `gemini/gemini-3.5-flash-lite` | not set up |
+
+- **Google AI Studio free tier (default).** The key lives in a project with no billing account, so it costs nothing. The binding constraints are tokens per minute (16K for Gemma) and latency (about 25 to 30 seconds per call), plus occasional 503s under load, so runs are parallelized modestly and resume after interruptions. Daily limits are 14,400 requests for the Gemma models and 500 for Flash Lite. Free-tier inputs may be used by Google, which is acceptable because all data is synthetic.
+- **Vertex AI (opt-in, billed).** Runs on a GCP project with Education credits. Limits are far higher, so a grid finishes in a fraction of the time, but every call is billed; the per-day caps in `configs/limits.yaml` are self-imposed to bound spending. Free Trial credits do not cover Gemini on Vertex since November 16, 2026, so the project needs Education or paid billing. Current models answer only on the `global` location.
+- **Comparability.** Vertex offers Gemma 4 26B, not 31B, as a managed model, so switching provider changes the model under test. Every results table names the target model and provider, and attacks are compared against defenses only within one target model.
+
+See the [decision log](../decision-log.md) (2026-11-17 and 2026-11-19).
 
 ## 9. Expected results (hypotheses)
 
