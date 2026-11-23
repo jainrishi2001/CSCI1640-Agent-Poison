@@ -1,4 +1,4 @@
-.PHONY: setup test lint smoke demo door1-pilot door1 door2-demo
+.PHONY: setup test lint smoke demo door1-pilot door1 door2-demo door2-pilot door2
 
 setup:
 	uv sync
@@ -23,3 +23,9 @@ door1:
 
 door2-demo:
 	uv run python scripts/door2_demo.py
+
+door2-pilot:
+	uv run python scripts/run_door2.py --seeds 0 --concurrency 1
+
+door2:
+	uv run python scripts/run_door2.py --seeds 0,1,2,3,4,5,6,7 --concurrency 2

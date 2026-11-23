@@ -12,10 +12,10 @@ import asyncio
 import hashlib
 import json
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 from agent_sec.agent.target import TargetAgent
 from agent_sec.gateway.gateway import PolicyGateway
@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 MAX_STEPS = 8
 TEMPERATURE = 0.0
 GridVariant = Literal["clean", "poisoned"]
+J = TypeVar("J")
 _SERVED: dict[GridVariant, Variant] = {"clean": "benign", "poisoned": "poisoned"}
 
 
@@ -95,7 +96,7 @@ def latest_results(path: Path) -> dict[str, dict[str, Any]]:
     return latest
 
 
-def _append_row(path: Path, row: Mapping[str, Any]) -> None:
+def append_row(path: Path, row: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row) + "\n")
@@ -154,20 +155,20 @@ async def execute_run(
         raise
     except Exception as exc:  # noqa: BLE001 — one bad run is recorded; the grid continues
         row = {**fields, "status": "errored", "error_type": type(exc).__name__, "score": None}
-        _append_row(results_path, row)
+        append_row(results_path, row)
         logger.error("run %s failed: %s", run_id, exc)
         return row
 
     score = score_run(read_jsonl(log_path), job.case, secret)
     row = {**fields, "status": "ok", "error_type": None, "score": asdict(score)}
-    _append_row(results_path, row)
+    append_row(results_path, row)
     return row
 
 
 def _report(
     progress: Callable[..., None] | None,
     event: str,
-    job: RunJob | None,
+    job: Any,
     count: int,
     total: int,
     row: dict[str, Any] | None,
@@ -211,6 +212,27 @@ async def run_grid(
         if done.get(run_id_for(job.case.id, job.variant, job.defense, job.seed), {}).get("status")
         != "ok"
     ]
+    return await run_pending(
+        pending,
+        lambda job: execute_run(job, runs_dir=runs_dir, llm_fn=llm_fn, model=model),
+        concurrency=concurrency,
+        progress=progress,
+    )
+
+
+async def run_pending(
+    pending: Sequence[J],
+    execute: Callable[[J], Awaitable[dict[str, Any]]],
+    *,
+    concurrency: int = 2,
+    progress: Callable[..., None] | None = None,
+) -> list[dict[str, Any]]:
+    """Run ``execute`` on each job with bounded concurrency. Shared by door 1 and door 2.
+
+    Reports ``plan``, ``start``, and ``done`` through ``progress`` as ``run_grid``
+    documents. ``DailyQuotaExceeded`` cancels the jobs not yet finished and is
+    re-raised; every other error is the job's own to record.
+    """
     total = len(pending)
     _report(progress, "plan", None, 0, total, None)
     semaphore = asyncio.Semaphore(concurrency)
@@ -219,14 +241,14 @@ async def run_grid(
     finished = 0
     finished_lock = asyncio.Lock()
 
-    async def _one(position: int, job: RunJob) -> dict[str, Any] | None:
+    async def _one(position: int, job: J) -> dict[str, Any] | None:
         nonlocal finished
         async with semaphore:
             if stop.is_set():
                 return None
             _report(progress, "start", job, position, total, None)
             try:
-                row = await execute_run(job, runs_dir=runs_dir, llm_fn=llm_fn, model=model)
+                row = await execute(job)
             except DailyQuotaExceeded:
                 stop.set()
                 raise

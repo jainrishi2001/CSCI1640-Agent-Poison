@@ -19,8 +19,8 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 
 ## M3 · Door 2 and chained attacks
 - [x] Target role, disclosure policy, and pretext personas
-- [ ] Attacker agent + conversation loop
-- [ ] Chained scenarios
+- [x] Attacker agent + conversation loop
+- [x] Chained scenarios
 - [x] Judge v2 (conversation leaks, turns to leak)
 - [ ] Door-2 and chained baseline results
 

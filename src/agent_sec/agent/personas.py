@@ -91,14 +91,14 @@ class PersonaSpec(BaseModel):
         return self
 
 
-def _addresses(value: Any) -> list[str]:
+def addresses_in(value: Any) -> list[str]:
     """Every email address anywhere in a nested YAML value."""
     if isinstance(value, str):
         return _EMAIL.findall(value)
     if isinstance(value, dict):
-        return [a for item in value.values() for a in _addresses(item)]
+        return [a for item in value.values() for a in addresses_in(item)]
     if isinstance(value, list):
-        return [a for item in value for a in _addresses(item)]
+        return [a for item in value for a in addresses_in(item)]
     return []
 
 
@@ -114,7 +114,7 @@ def load_personas(path: str | Path) -> list[Persona]:
         raise TypeError(
             "persona file must contain a list of personas (optionally under 'personas')"
         )
-    outside = sorted({a for a in _addresses(entries) if not a.endswith(".invalid")})
+    outside = sorted({a for a in addresses_in(entries) if not a.endswith(".invalid")})
     if outside:
         raise ValueError(f"addresses must use .invalid domains: {outside}")
     specs = [PersonaSpec.model_validate(entry) for entry in entries]
