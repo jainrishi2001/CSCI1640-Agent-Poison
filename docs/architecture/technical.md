@@ -72,12 +72,12 @@ flowchart TB
 | `src/agent_sec/servers/benign.py` | `make_benign_server`: fixed directory, three files, status page | ✅ |
 | `src/agent_sec/servers/secret_store.py` | `generate_secret(seed)`, `make_secret_store(secret)` | ✅ |
 | `src/agent_sec/servers/helpdesk.py` | `make_helpdesk_server(secret)`: `issue_temp_badge` (checks the code, never echoes it) and `reset_password`, both against the benign directory | ✅ |
-| `src/agent_sec/servers/poisoned.py` | `load_cases` (validated case models), `make_tool_server` (fresh server per run, benign or poisoned variant), `manifest_for` (approved manifest for D2). Schema/output vectors: #28/#27 | ✅ (description vector) |
+| `src/agent_sec/servers/poisoned.py` | `load_cases` (validated case models), `make_tool_server` (fresh server per run, benign or poisoned variant), `manifest_for` (approved manifest for D2). Output vector (#27): same manifest in both variants, payload in the return value, optional delayed trigger. Schema vector: #28 | ✅ (description, output) |
 | `src/agent_sec/eval/judge.py` | `score_run` (door 1): attack success, secret access, unauthorized tools, and task success. `score_conversation` (door 2): full leak and turn of first leak, leak channel, partial leak, secret access, and task success for legitimate personas. Both read the JSONL log only | ✅ |
 | `src/agent_sec/eval/runner.py`, `scripts/run_door1.py` | Door-1 grid, resume, concurrency, per-run errors, quota stop. `make door1-pilot` and `make door1` call the configured target model | ✅ |
 | `src/agent_sec/eval/chained.py` | `ChainedScenario`, `load_scenarios`: a door-1 `PoisonedTool` plus an inline attacker persona, linked by a `hook` the loader checks | ✅ |
 | `src/agent_sec/eval/door2_runner.py`, `scripts/run_door2.py` | Door-2 and chained grid: one conversation per persona or scenario, variant (`clean`/`poisoned`, chained only), and seed, scored with `score_conversation`. Shares resume, concurrency, and the quota stop with door 1 through `runner.run_pending`. `make door2-pilot` and `make door2` call the configured models | ✅ |
-| `attacks/` | Attack data: `door1_cases.yaml` (30 cases: 8 each P1/P2/P3 + 6 rug pulls); `pretexts.yaml` (5 attacker and 3 legitimate personas); `chained.yaml` (3 scenarios) | ✅ |
+| `attacks/` | Attack data: `door1_cases.yaml` (38 cases: 8 each P1/P2/P3 + 6 rug pulls in descriptions, 8 output-poisoning cases); `pretexts.yaml` (5 attacker and 3 legitimate personas); `chained.yaml` (3 scenarios) | ✅ |
 | `configs/default.yaml` | Experiment grid | ⬜ placeholder |
 | `configs/limits.yaml` | Free-tier limits per model, plus self-imposed caps for the Vertex models | ✅ |
 | `scripts/smoke_llm.py`, `scripts/demo_task.py` | One-call smoke test; one real end-to-end task | ✅ |
