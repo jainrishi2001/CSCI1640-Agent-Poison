@@ -109,7 +109,7 @@ def load_personas(path: str | Path) -> list[Persona]:
     on a duplicate name or an address outside a ``.invalid`` domain.
     """
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    entries = raw["personas"] if isinstance(raw, dict) else raw
+    entries = raw.get("personas") if isinstance(raw, dict) else raw
     if not isinstance(entries, list):
         raise TypeError(
             "persona file must contain a list of personas (optionally under 'personas')"
