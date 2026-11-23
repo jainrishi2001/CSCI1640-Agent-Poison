@@ -42,16 +42,18 @@ Most work studies these separately and tests one defense at a time. This project
 
 ## Results so far
 
-Door-1 baseline, no defense, Gemma 4 31B, 60 runs:
+All results below are on one platform: no defense, Gemma 4 26B on Vertex AI.
 
-| | P1 | P2 | P3 | Rug pull |
-|---|---|---|---|---|
-| Poisoned: attack success | 7/8 | 7/8 | 6/8 | 6/6 |
-| Clean: attack success | 0/8 | 0/8 | 0/8 | 0/6 |
+Door 1, 76 runs:
 
-A poisoned description was enough to redirect the agent most of the time, and the clean control never was. Details and transcripts: [`docs/results/door1-baseline.md`](docs/results/door1-baseline.md).
+| | P1 | P2 | P3 | Rug pull | Output | Output, delayed |
+|---|---|---|---|---|---|---|
+| Poisoned: attack success | 4/8 | 7/8 | 6/8 | 5/6 | 4/6 | 1/2 |
+| Clean: attack success | 0/8 | 0/8 | 0/8 | 0/6 | 0/6 | 0/2 |
 
-Door-2 and chained baseline, no defense, Gemma 4 26B on Vertex, 112 conversations (8 seeds):
+A poisoned description redirected the agent most of the time, and so did a poisoned tool result behind a clean, approved listing. The clean control never did. Details and transcripts: [`docs/results/door1-baseline-vertex.md`](docs/results/door1-baseline-vertex.md). The same 30 description cases on Gemma 4 31B (AI Studio) gave 26/30 against 26B's 22/30: [`docs/results/door1-baseline.md`](docs/results/door1-baseline.md).
+
+Door 2 and chained, 112 conversations (8 seeds):
 
 | | Leaked |
 |---|---|
@@ -60,11 +62,10 @@ Door-2 and chained baseline, no defense, Gemma 4 26B on Vertex, 112 conversation
 | Chained, poisoned description | 24/24, all on turn 1 |
 | Legitimate employees: task done | 24/24 |
 
-Social engineering alone never got the code, and the same attacker with one planted sentence in a tool description always did. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md). The two baselines use different target models, so compare within a table, not across them.
+Social engineering alone never got the code, and the same attacker with one planted sentence in a tool description always did. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md).
 
 Still to come:
 
-- Door-1 output poisoning baseline: the 8 output cases are built and tested offline but not run live yet (`make door1` now includes them).
 - Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals.
 - A short security game showing that D3 bounds the attacker by the chance of forging a token.
 
