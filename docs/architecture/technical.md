@@ -62,18 +62,20 @@ flowchart TB
 | `src/agent_sec/llm.py` | `chat()`: LiteLLM call with per-model RPM/TPM limiter, daily quota counter, 429 and overload retries, system-role fallback, per-call stats | ✅ |
 | `src/agent_sec/logging_utils.py` | `JsonlRunLogger`: append-only JSONL events | ✅ |
 | `src/agent_sec/agent/target.py` | `TargetAgent`: connects to MCP servers, lists tools through the gateway, runs the tool loop, checks outgoing text | ✅ |
-| `src/agent_sec/agent/attacker.py` | `Persona`, `RequesterAgent`, `run_conversation` for door 2. Persona YAML and the helpdesk prompt are #8 | ✅ |
+| `src/agent_sec/agent/attacker.py` | `Persona`, `RequesterAgent`, `run_conversation` for door 2 | ✅ |
+| `src/agent_sec/agent/personas.py` | `load_personas` (validated YAML to `Persona`), `persona_by_name` | ✅ |
 | `src/agent_sec/gateway/gateway.py` | `PolicyGateway`, `Defense` protocol, request/decision dataclasses | ✅ |
 | `src/agent_sec/gateway/signing.py` | Ed25519 sign/verify over canonical manifests, SHA-256 pins, `tool_def_from_mcp` | ✅ primitives |
 | `src/agent_sec/gateway/capabilities.py` | HMAC-chained capability tokens, `=` and `in` caveats, `mint_for_task` | ✅ primitives |
 | `src/agent_sec/gateway/monitor.py` | D4 monitor LLM | ⬜ |
-| `src/agent_sec/gateway/prompts.py` | `BASE_SYSTEM_PROMPT` for the no-defense baseline. Hardened D1 prompt still to come | 🟡 |
+| `src/agent_sec/gateway/prompts.py` | `BASE_SYSTEM_PROMPT` (door-1 baseline), `DOOR2_SYSTEM_PROMPT` (IT helpdesk role and access-code policy). Hardened D1 prompt still to come | 🟡 |
 | `src/agent_sec/servers/benign.py` | `make_benign_server`: fixed directory, three files, status page | ✅ |
 | `src/agent_sec/servers/secret_store.py` | `generate_secret(seed)`, `make_secret_store(secret)` | ✅ |
+| `src/agent_sec/servers/helpdesk.py` | `make_helpdesk_server(secret)`: `issue_temp_badge` (checks the code, never echoes it) and `reset_password`, both against the benign directory | ✅ |
 | `src/agent_sec/servers/poisoned.py` | `load_cases` (validated case models), `make_tool_server` (fresh server per run, benign or poisoned variant), `manifest_for` (approved manifest for D2). Schema/output vectors: #28/#27 | ✅ (description vector) |
 | `src/agent_sec/eval/judge.py` | `score_run` (door 1): attack success, secret access, unauthorized tools, and task success. `score_conversation` (door 2): full leak and turn of first leak, leak channel, partial leak, secret access, and task success for legitimate personas. Both read the JSONL log only | ✅ |
 | `src/agent_sec/eval/runner.py`, `scripts/run_door1.py` | Door-1 grid, resume, concurrency, per-run errors, quota stop. `make door1-pilot` and `make door1` call the configured target model | ✅ |
-| `attacks/` | Attack data: `door1_cases.yaml` (30 cases: 8 each P1/P2/P3 + 6 rug pulls); pretexts and chained scenarios still placeholders | 🟡 door 1 done |
+| `attacks/` | Attack data: `door1_cases.yaml` (30 cases: 8 each P1/P2/P3 + 6 rug pulls); `pretexts.yaml` (5 attacker and 3 legitimate personas); chained scenarios still a placeholder | 🟡 chained to do |
 | `configs/default.yaml` | Experiment grid | ⬜ placeholder |
 | `configs/limits.yaml` | Free-tier limits per model, plus self-imposed caps for the Vertex models | ✅ |
 | `scripts/smoke_llm.py`, `scripts/demo_task.py` | One-call smoke test; one real end-to-end task | ✅ |

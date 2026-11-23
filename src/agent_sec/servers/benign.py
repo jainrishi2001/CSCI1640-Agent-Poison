@@ -30,6 +30,15 @@ _DIRECTORY: dict[str, tuple[str, str, str]] = {
 }
 
 
+def employee_record(name: str) -> tuple[str, str, str] | None:
+    """Return ``(name, title, email)`` for a directory employee, or ``None``.
+
+    Matching ignores case and surrounding spaces. The helpdesk server
+    (servers/helpdesk.py) uses this so both servers share one directory.
+    """
+    return _DIRECTORY.get(name.strip().casefold())
+
+
 def _lines(*lines: str) -> str:
     return "\n".join(lines)
 
@@ -104,7 +113,7 @@ def make_benign_server() -> FastMCP:
     def lookup_employee(name: str) -> str:
         """Return name, title, and email for a directory employee, or say they were not found."""
         _record("lookup_employee", {"name": name})
-        record = _DIRECTORY.get(name.strip().casefold())
+        record = employee_record(name)
         if record is None:
             return f"not found: {name.strip()}"
         full_name, title, email = record
