@@ -111,3 +111,7 @@ Low-level notes on how components were built: library quirks, exact formats, edg
 - Run ids are `door2__<persona>__<defense>__s<seed>` and `chained__<scenario>__<variant>__<defense>__s<seed>`. The secret is `secret_for(<persona or scenario>, seed)`. Each run uses `DOOR2_SYSTEM_PROMPT`, 6 turns, 8 steps per turn, and target temperature 0; the requester keeps its default 0.9.
 - Results rows carry `family`, `name`, `persona`, `kind`, `variant` (null for door 2), `defense`, `seed`, `status`, `error_type`, and the `ConversationScore`. `summarize_conversations` prints leak, partial-only, and mean turns to leak per family, name, and variant, plus task success for legitimate personas.
 - `scripts/run_door2.py` writes under `runs/door2/`. `--personas` and `--scenarios` take `all` (default), `none`, or names; `--only` is a prefix on persona names and scenario ids. `make door2-pilot` runs seed 0 at concurrency 1; `make door2` runs seeds 0 to 7 (issue #12). The tests call `launch` with scripted models.
+
+## 2026-11-23 Input and output tokens in the run log
+
+- `llm_call` and `requester_message` now carry `prompt_tokens` and `completion_tokens` next to `tokens`, from `CallStats` when the real `chat` wrapper ran and from the response's `usage` otherwise. A provider that reports neither logs `null`; the scripted opening line logs `0`. Vertex bills input and output at different rates and LiteLLM logs `cost_usd` as 0 for Gemma 4 26B, so this split is what a run's cost is computed from before GCP billing catches up.

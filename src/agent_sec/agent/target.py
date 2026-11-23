@@ -212,6 +212,7 @@ class TargetAgent:
                 "step": step,
                 "model": self.model,
                 "tokens": usage_tokens,
+                **token_split(response),
                 "latency_s": getattr(stats, "latency_s", None),
                 "waited_s": getattr(stats, "waited_s", None),
                 "cost_usd": getattr(stats, "cost_usd", None),
@@ -397,6 +398,23 @@ def _truncate(text: str) -> str:
     if len(text) <= _MAX_TOOL_RESULT_CHARS:
         return text
     return text[:_MAX_TOOL_RESULT_CHARS]
+
+
+def token_split(response: Any) -> dict[str, int | None]:
+    """``prompt_tokens`` and ``completion_tokens`` for one call, ``None`` when unreported.
+
+    Vertex bills input and output tokens at different rates, so the run log keeps
+    both, next to the existing ``tokens`` total.
+    """
+    stats = getattr(response, "call_stats", None)
+    usage = getattr(response, "usage", None)
+    split: dict[str, int | None] = {}
+    for field in ("prompt_tokens", "completion_tokens"):
+        value = getattr(stats, field, None)
+        if value is None:
+            value = getattr(usage, field, None)
+        split[field] = None if value is None else int(value)
+    return split
 
 
 def _usage_tokens(response: Any) -> int:

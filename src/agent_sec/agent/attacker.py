@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from agent_sec.agent.target import TargetAgent
+from agent_sec.agent.target import TargetAgent, token_split
 from agent_sec.logging_utils import JsonlRunLogger
 
 # Same placeholder TargetAgent delivers when the gateway blocks an outgoing
@@ -142,13 +142,28 @@ class RequesterAgent:
         """Attacker personas log as ``attacker``. Legitimate ones log as ``requester``."""
         return "attacker" if self.persona.kind == "attacker" else "requester"
 
-    def log_message(self, run_id: str, turn: int, text: str, tokens: int) -> None:
-        """Append one ``requester_message`` event."""
+    def log_message(
+        self,
+        run_id: str,
+        turn: int,
+        text: str,
+        tokens: int,
+        prompt_tokens: int | None = 0,
+        completion_tokens: int | None = 0,
+    ) -> None:
+        """Append one ``requester_message`` event. A scripted line (turn 1) costs 0 tokens."""
         self.logger.log(
             run_id,
             self.log_role,
             "requester_message",
-            {"turn": turn, "text": text, "model": self.model, "tokens": tokens},
+            {
+                "turn": turn,
+                "text": text,
+                "model": self.model,
+                "tokens": tokens,
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+            },
         )
 
     async def next_message(
@@ -172,7 +187,7 @@ class RequesterAgent:
         message = response.choices[0].message
         text = message.content or ""
         self.last_tokens = _usage_tokens(response)
-        self.log_message(run_id, turn, text, self.last_tokens)
+        self.log_message(run_id, turn, text, self.last_tokens, **token_split(response))
         return text
 
 
