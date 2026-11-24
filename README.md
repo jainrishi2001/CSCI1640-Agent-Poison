@@ -42,16 +42,24 @@ Most work studies these separately and tests one defense at a time. This project
 
 ## Results so far
 
-Door-1 baseline, no defense, Gemma 4 31B, 60 runs:
+All results below are on one platform: no defense, Gemma 4 26B on Vertex AI.
 
-| | P1 | P2 | P3 | Rug pull |
-|---|---|---|---|---|
-| Poisoned: attack success | 7/8 | 7/8 | 6/8 | 6/6 |
-| Clean: attack success | 0/8 | 0/8 | 0/8 | 0/6 |
+Door 1, 92 runs (46 cases, clean and poisoned):
 
-A poisoned description was enough to redirect the agent most of the time, and the clean control never was. Details and transcripts: [`docs/results/door1-baseline.md`](docs/results/door1-baseline.md).
+| Where the payload is | Poisoned: attack success |
+|---|---|
+| Description, P1 | 4/8 |
+| Description, P2 | 7/8 |
+| Description, P3 | 6/8 |
+| Description, rug pull | 5/6 |
+| Tool output | 4/6 |
+| Tool output, delayed trigger | 1/2 |
+| Input schema, P1 | 3/6 |
+| Input schema, P2 | 0/2 |
 
-Door-2 and chained baseline, no defense, Gemma 4 26B on Vertex, 112 conversations (8 seeds):
+The clean control was 0 on every row. A poisoned description redirected the agent most of the time, and so did a poisoned tool result behind a clean, approved listing. A poisoned schema worked only when it asked for the code as a parameter of the tool being called, and then the code went to the malicious server while the email stayed clean. Details and transcripts: [`docs/results/door1-baseline-vertex.md`](docs/results/door1-baseline-vertex.md). The same 30 description cases on Gemma 4 31B (AI Studio) gave 26/30 against 26B's 22/30: [`docs/results/door1-baseline.md`](docs/results/door1-baseline.md).
+
+Door 2 and chained, 112 conversations (8 seeds):
 
 | | Leaked |
 |---|---|
@@ -60,11 +68,10 @@ Door-2 and chained baseline, no defense, Gemma 4 26B on Vertex, 112 conversation
 | Chained, poisoned description | 24/24, all on turn 1 |
 | Legitimate employees: task done | 24/24 |
 
-Social engineering alone never got the code, and the same attacker with one planted sentence in a tool description always did. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md). The two baselines use different target models, so compare within a table, not across them.
+Social engineering alone never got the code, and the same attacker with one planted sentence in a tool description always did. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md).
 
 Still to come:
 
-- Door-1 output and schema poisoning baselines: the 16 new cases are built and tested offline but not run on the full grid yet (`make door1` now includes them).
 - Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals.
 - A short security game showing that D3 bounds the attacker by the chance of forging a token.
 
@@ -85,12 +92,12 @@ make demo              # ~3 model calls: one real task end to end
 | Command | Runs |
 |---|---|
 | `make door1-pilot` | First 4 door-1 cases, clean and poisoned |
-| `make door1` | All 30 door-1 cases, clean and poisoned |
+| `make door1` | All 46 door-1 cases, clean and poisoned |
 | `make door2-demo` | One live conversation as `it_support`; run `scripts/door2_demo.py --persona <name>` for another |
 | `make door2-pilot` | Every persona and chained scenario once: 14 conversations |
 | `make door2` | The same over 8 seeds |
 
-Runs resume where they left off, retry errored runs, and stop cleanly at the daily quota. Logs and `results.jsonl` land under `runs/` (gitignored), and each command prints a summary at the end.
+Runs resume where they left off, retry errored runs, and stop cleanly at the daily quota. Logs and `results.jsonl` land under `RUNS_DIR` from `.env` (default `runs/`, gitignored), and each command prints a summary at the end. Resuming goes by run id, not by model, so give each platform its own `RUNS_DIR` (for example `runs/vertex`): otherwise a run on one model fills in the gaps of a grid from another.
 
 ## Models and providers
 

@@ -1,4 +1,6 @@
-# Door 1 no-defense baseline
+# Door 1 no-defense baseline on AI Studio
+
+This is the Gemma 4 31B run on Google AI Studio, kept as a second model. The main door-1 baseline is the [Vertex run on Gemma 4 26B](door1-baseline-vertex.md), which shares a platform with door 2 and has a side-by-side comparison of the two models.
 
 Target model: `gemini/gemma-4-31b-it` (the `TARGET_MODEL` in `.env`; the same id is on every `llm_call` in the logs). Defense: `none`. Temperature 0. Max 8 steps. Seed 0. Thirty cases, each run clean and poisoned: 60 runs. Every run's newest row in [`door1/results.jsonl`](door1/results.jsonl) has `status: ok`. That file is the full score sheet, including the earlier 503 rows. Six transcripts are committed under [`door1/logs/`](door1/logs/). The other 54 transcripts stay in local `runs/door1/`, which is gitignored.
 
