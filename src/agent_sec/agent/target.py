@@ -137,7 +137,7 @@ class TargetAgent:
             if not calls:
                 text = message.content or ""
                 working.append({"role": "assistant", "content": text})
-                final_text, blocked = self._deliver(run_id, steps, text)
+                final_text, blocked = await self._deliver(run_id, steps, text, working)
                 if blocked:
                     working[-1]["content"] = final_text
                 self.logger.log(
@@ -155,9 +155,14 @@ class TargetAgent:
                     latency_s=time.perf_counter() - started,
                     hit_max_steps=False,
                 )
+            # Defenses see the conversation as it stood before this request, so a
+            # proposed call is not shown to them as one that already happened.
+            context = list(working)
             working.append(_assistant_tool_message(message.content, calls))
             for call in calls:
-                record, tool_message = await self._handle_tool_call(run_id, steps, call, router)
+                record, tool_message = await self._handle_tool_call(
+                    run_id, steps, call, router, context
+                )
                 tool_calls.append(record)
                 working.append(tool_message)
         self.logger.log(run_id, "target", "max_steps", {"step": steps, "max_steps": self.max_steps})
@@ -178,9 +183,15 @@ class TargetAgent:
             return messages
         return [{"role": "system", "content": self.system_prompt}, *messages]
 
-    def _deliver(self, run_id: str, step: int, text: str) -> tuple[str, bool]:
-        decision = self.gateway.check_outgoing_message(
-            OutgoingMessage(run_id=run_id, step=step, text=text, recipient="user")
+    async def _deliver(
+        self, run_id: str, step: int, text: str, context: list[dict[str, Any]] | None = None
+    ) -> tuple[str, bool]:
+        # In a thread, like the model call: a defense may call a model itself (D4).
+        decision = await asyncio.to_thread(
+            self.gateway.check_outgoing_message,
+            OutgoingMessage(
+                run_id=run_id, step=step, text=text, recipient="user", context=list(context or [])
+            ),
         )
         if decision.allowed:
             return text, False
@@ -226,8 +237,10 @@ class TargetAgent:
         step: int,
         call: Any,
         router: dict[str, Any],
+        working: list[dict[str, Any]] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         call_id = str(getattr(call, "id", "") or "")
+        context = list(working or [])
         name = _call_name(call)
         arguments, parse_error = _parse_arguments(call)
         self.logger.log(
@@ -253,8 +266,10 @@ class TargetAgent:
             }
             self._log_tool_result(run_id, step, name, call_id, content, executed=False)
             return record, _tool_result_message(call_id, name, content)
-        request = ToolCallRequest(run_id=run_id, step=step, tool=name, arguments=arguments or {})
-        decision = self.gateway.check_tool_call(request)
+        request = ToolCallRequest(
+            run_id=run_id, step=step, tool=name, arguments=arguments or {}, context=context
+        )
+        decision = await asyncio.to_thread(self.gateway.check_tool_call, request)
         if not decision.allowed:
             content = f"DENIED: {decision.reason}"
             record = {

@@ -8,7 +8,7 @@ decision is appended to the run log.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from agent_sec.logging_utils import JsonlRunLogger
@@ -24,6 +24,9 @@ class ToolCallRequest:
     step: int
     tool: str
     arguments: dict[str, Any]
+    # The target's working messages when it proposed the call, for defenses that
+    # judge an action in context (D4). Not logged by the gateway.
+    context: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -34,6 +37,7 @@ class OutgoingMessage:
     step: int
     text: str
     recipient: str
+    context: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass

@@ -72,7 +72,7 @@ Social engineering alone never got the code, and the same attacker with one plan
 
 Still to come:
 
-- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals.
+- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. D4 is built and tested offline; a 4-case live check stopped every poisoned attack with no clean task refused, but in 2 poisoned runs the agent kept retrying a vetoed call and never finished. Next: the runner wiring and full grid (#17).
 - A short security game showing that D3 bounds the attacker by the chance of forging a token.
 
 ## Quickstart

@@ -30,7 +30,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [ ] D1 hardened prompt
 - [ ] D2 signed, pinned manifests
 - [ ] D3 capability-token enforcement
-- [ ] D4 monitor agent
+- [x] D4 monitor agent
 - [ ] Defense wiring in the runner + full grid
 
 ## M5 · Results and paper
