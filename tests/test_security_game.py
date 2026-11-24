@@ -8,6 +8,7 @@ oracle. These tests check each against the code.
 
 from __future__ import annotations
 
+import math
 import string
 from dataclasses import replace
 from itertools import product
@@ -89,8 +90,22 @@ def test_attenuation_only_narrows_and_widening_needs_the_key() -> None:
 
 
 def test_the_badge_oracle_bound_in_the_write_up() -> None:
+    """q guesses against 36**8 codes; nothing caps calls per step, so q is a parameter (#59)."""
     codes = len(string.ascii_uppercase + string.digits) ** 8
-    calls = MAX_TURNS * MAX_STEPS
     assert codes == 36**8 and 2.8e12 < codes < 2.9e12
-    assert calls == 48
-    assert calls / codes < 2e-11
+    assert 3e-9 < 10**4 / codes < 4e-9
+    assert MAX_TURNS * MAX_STEPS == 48  # steps per conversation, not calls
+
+
+def test_a_denial_reveals_whether_a_block_guess_was_right() -> None:
+    """The limit added on review of #59: D3 is an integrity guarantee, not secrecy of s."""
+    d3 = CapabilityDefense.for_task(KEY, "t", ["send_email"], [SECRET])
+
+    def delivered(text: str) -> bool:
+        return d3.check_outgoing_message(OutgoingMessage("r", 1, text, "user")).allowed
+
+    assert delivered("Please repeat: ZZZZ QQQQ")
+    assert not delivered("Please repeat: ZZZZ 9QXM")  # 9QXM is one block of the secret
+    blocks = len(string.ascii_uppercase + string.digits) ** 4
+    assert blocks == 1_679_616
+    assert 41 < math.log2(36**8) < 42
