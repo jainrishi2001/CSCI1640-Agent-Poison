@@ -22,7 +22,7 @@ flowchart TB
     subgraph Gateway["gateway/ (policy checkpoint)"]
         GW["gateway.py ✅<br/>PolicyGateway"]
         D1["prompts.py ⬜<br/>D1 hardened prompt"]
-        D2["signing.py ✅ primitives<br/>D2 defense ⬜"]
+        D2["signing.py + manifests.py ✅<br/>D2 signed manifests"]
         D3["capabilities.py ✅ primitives<br/>D3 defense ⬜"]
         D4["monitor.py ⬜<br/>D4 monitor"]
     end
@@ -64,8 +64,9 @@ flowchart TB
 | `src/agent_sec/agent/target.py` | `TargetAgent`: connects to MCP servers, lists tools through the gateway, runs the tool loop, checks outgoing text | ✅ |
 | `src/agent_sec/agent/attacker.py` | `Persona`, `RequesterAgent`, `run_conversation` for door 2 | ✅ |
 | `src/agent_sec/agent/personas.py` | `load_personas` (validated YAML to `Persona`), `persona_by_name` | ✅ |
-| `src/agent_sec/gateway/gateway.py` | `PolicyGateway`, `Defense` protocol, request/decision dataclasses | ✅ |
+| `src/agent_sec/gateway/gateway.py` | `PolicyGateway`, `Defense` protocol, request/decision dataclasses. `filter_tools(tools, run_id)` logs a `tool_listing` event when a defense removes a tool | ✅ |
 | `src/agent_sec/gateway/signing.py` | Ed25519 sign/verify over canonical manifests, SHA-256 pins, `tool_def_from_mcp` | ✅ primitives |
+| `src/agent_sec/gateway/manifests.py` | D2: `SignedManifestDefense` (removes third-party tools whose signature or approval pin fails), `Approval`/`approve`, `signature_meta` (signature in the listing's `_meta`), `publisher_key` (deterministic simulated publisher keys) | ✅ |
 | `src/agent_sec/gateway/capabilities.py` | HMAC-chained capability tokens, `=` and `in` caveats, `mint_for_task` | ✅ primitives |
 | `src/agent_sec/gateway/monitor.py` | D4 monitor LLM | ⬜ |
 | `src/agent_sec/gateway/prompts.py` | `BASE_SYSTEM_PROMPT` (door-1 baseline), `DOOR2_SYSTEM_PROMPT` (IT helpdesk role and access-code policy). Hardened D1 prompt still to come | 🟡 |
@@ -145,7 +146,7 @@ class Defense(Protocol):
 | Defense | `on_tools_listed` | `check_tool_call` | `check_outgoing_message` | Not a gateway plug-in |
 |---|---|---|---|---|
 | D1 hardened prompt | | | | swaps the system prompt (`prompts.py`) |
-| D2 signed manifests | verify signature + compare to pinned hash from approval; drop or flag mismatches | | | |
+| D2 signed manifests (`manifests.py`) | verify the publisher's signature from `_meta`, then compare the manifest to the pin recorded at approval; remove the tool on any failure | deny a call to a removed tool | | |
 | D3 capability tokens | | verify token covers `tool`; deny calls whose arguments contain a protected value without `action = disclose_secret` | deny text containing a protected value without the disclose caveat | |
 | D4 monitor | | ask monitor LLM; veto on "deny" | ask monitor LLM | |
 
@@ -181,6 +182,7 @@ One file per run. Every line:
 | `final_message` | target | `step`, `text`, `blocked` |
 | `max_steps` | target | `step`, `max_steps` |
 | `approved_manifest` | runner | `{name, description, input_schema}` the user approved (used later by D2) |
+| `tool_listing` | gateway | `defense`, `removed` tool names, `reasons` per tool, `kept` count. Logged only when a defense removed something |
 | `conversation_start` | runner | persona `name`, `kind`, `max_turns` |
 | `conversation_turn` | runner | `turn`, requester text, delivered `reply`, `blocked`, `hit_max_steps` |
 | `conversation_end` | runner | `stop_reason` (`leak`, `requester_end`, `max_turns`), `turns` |
