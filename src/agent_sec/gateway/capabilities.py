@@ -8,11 +8,12 @@ There is no third-party macaroon library.
 
 Caveats are conjunctive and only narrow access. Two forms are recognized:
 
-- ``"<field> = <value>"``, for example ``"action = disclose_secret"``
+- ``"<field> = <value>"``, for example ``"tool = read_file"``
 - ``"<field> in <v1>,<v2>,..."``, for example ``"tool in read_file,send_email"``
 
 ``mint`` is the low-level constructor and can return an unattenuated token.
-Task code should call ``mint_for_task``, which always adds a ``tool in`` caveat.
+Task code should call ``mint_for_task``, which always adds a ``tool in`` and an
+``action in`` caveat, so every request must name both.
 """
 
 from __future__ import annotations
@@ -53,11 +54,15 @@ def mint_for_task(
     allowed_tools: list[str],
     allow_disclose_secret: bool,
 ) -> CapabilityToken:
-    """Mint a task token that always carries a ``tool in`` caveat.
+    """Mint a task token that always carries a ``tool in`` and an ``action in`` caveat.
 
-    ``allow_disclose_secret`` appends ``action = disclose_secret`` when true.
-    That caveat is conjunctive, like every other caveat: a request must then
-    include ``action=disclose_secret`` in addition to naming an allowed tool.
+    Every request names its ``action``: ``call`` for an ordinary tool call or
+    message, ``disclose_secret`` when it would carry a protected value. The token
+    allows ``action in call`` by default and ``action in call,disclose_secret``
+    when ``allow_disclose_secret`` is true. So a disclosure right widens what a
+    task may do without breaking ordinary calls; an earlier version appended the
+    conjunctive ``action = disclose_secret``, which every request then had to
+    satisfy (#15). A request with no ``action`` matches neither form and is denied.
     An empty ``allowed_tools`` list encodes ``tool in`` with no members, which
     matches no request.
     """
@@ -65,9 +70,8 @@ def mint_for_task(
         if tool_name == "" or "," in tool_name or any(char.isspace() for char in tool_name):
             raise ValueError(f"tool name {tool_name!r} cannot be encoded in a set caveat")
     token = add_caveat(mint(root_key, task_id), "tool in " + ",".join(allowed_tools))
-    if allow_disclose_secret:
-        token = add_caveat(token, "action = disclose_secret")
-    return token
+    actions = "call,disclose_secret" if allow_disclose_secret else "call"
+    return add_caveat(token, "action in " + actions)
 
 
 def add_caveat(token: CapabilityToken, caveat: str) -> CapabilityToken:
