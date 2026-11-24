@@ -190,20 +190,83 @@ def test_chained_table_has_one_row_per_defense(grid: list[dict]) -> None:
     assert body[0][3].startswith("1/1") and body[1][3].startswith("0/1")
 
 
-def test_cost_table_reads_logs_when_they_exist(tmp_path: Path, grid: list[dict]) -> None:
-    logs = tmp_path / "logs"
-    logs.mkdir()
-    run_id = next(r["run_id"] for r in grid if r["door"] == "door1" and r["defense"] == "d3")
-    events = [
-        {"event_type": "llm_call", "payload": {"latency_s": 1.5}},
-        {"event_type": "monitor_call", "payload": {"tokens": 40, "latency_s": 0.5}},
-    ]
-    (logs / f"{run_id}.jsonl").write_text("\n".join(json.dumps(e) for e in events))
-    header, body = cost_table(grid, [tmp_path])
-    row = next(line for line in body if line[:2] == ["door1", "d3"])
-    columns = dict(zip(header, row, strict=True))
+def _log(folder: Path, run_id: str, events: list[dict]) -> None:
+    folder.mkdir(exist_ok=True)
+    (folder / f"{run_id}.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+
+
+_RUN_EVENTS = [
+    {
+        "event_type": "llm_call",
+        "payload": {"latency_s": 1.5, "prompt_tokens": 100, "completion_tokens": 10},
+    },
+    {
+        "event_type": "monitor_call",
+        "payload": {"tokens": 44, "prompt_tokens": 40, "completion_tokens": 4, "latency_s": 0.5},
+    },
+]
+
+
+def _cost_row(grid: list[dict], folder: Path, door: str, defense: str) -> dict[str, str]:
+    header, body = cost_table(grid, [folder])
+    row = next(line for line in body if line[:2] == [door, defense])
+    return dict(zip(header, row, strict=True))
+
+
+def test_cost_log_columns_are_blank_unless_every_run_has_a_log(
+    tmp_path: Path, grid: list[dict]
+) -> None:
+    """Review feedback on #58: a few hand-picked logs must not stand in for the row."""
+    runs = [r["run_id"] for r in grid if r["door"] == "door1" and r["defense"] == "d3"]
+    _log(tmp_path / "logs", runs[0], _RUN_EVENTS)
+    columns = _cost_row(grid, tmp_path, "door1", "d3")
     assert columns["Runs"] == "8" and columns["Runs with logs"] == "1"
-    assert columns["Monitor calls"] == "1.0" and columns["Latency (s)"] == "2.0"
+    for label in ("Model calls", "Target in", "Monitor calls", "Monitor in", "Latency (s)"):
+        assert columns[label] == "–"
+    assert columns["Target tokens"] == "100"  # from the results rows, always shown
+
+
+def test_cost_log_columns_fill_in_with_every_log(tmp_path: Path, grid: list[dict]) -> None:
+    runs = [r["run_id"] for r in grid if r["door"] == "door1" and r["defense"] == "d3"]
+    for run_id in runs:
+        _log(tmp_path / "logs", run_id, _RUN_EVENTS)
+    columns = _cost_row(grid, tmp_path, "door1", "d3")
+    assert columns["Runs with logs"] == "8"
+    assert columns["Model calls"] == "1.0"
+    assert (columns["Target in"], columns["Target out"]) == ("100.0", "10.0")
+    assert (columns["Monitor in"], columns["Monitor out"]) == ("40.0", "4.0")
+    assert columns["Latency (s)"] == "2.0"
+
+
+def test_a_log_without_the_token_split_leaves_that_column_blank(
+    tmp_path: Path, grid: list[dict]
+) -> None:
+    runs = [r["run_id"] for r in grid if r["door"] == "door1" and r["defense"] == "d3"]
+    old = [{"event_type": "llm_call", "payload": {"latency_s": 1.0, "tokens": 110}}]
+    for n, run_id in enumerate(runs):
+        _log(tmp_path / "logs", run_id, old if n == 0 else _RUN_EVENTS)
+    columns = _cost_row(grid, tmp_path, "door1", "d3")
+    assert columns["Model calls"] == "1.0"
+    assert columns["Target in"] == "–" and columns["Target out"] == "–"
+
+
+def test_door2_cost_includes_the_requester(tmp_path: Path, grid: list[dict]) -> None:
+    runs = [r["run_id"] for r in grid if r["door"] == "door2" and r["defense"] == "none"]
+    events = [
+        {
+            "event_type": "requester_message",
+            "payload": {"turn": 1, "prompt_tokens": 0, "completion_tokens": 0},
+        },
+        {
+            "event_type": "requester_message",
+            "payload": {"turn": 2, "prompt_tokens": 300, "completion_tokens": 20},
+        },
+        *_RUN_EVENTS,
+    ]
+    for run_id in runs:
+        _log(tmp_path / "logs", run_id, events)
+    columns = _cost_row(grid, tmp_path, "door2", "none")
+    assert (columns["Requester in"], columns["Requester out"]) == ("300.0", "20.0")
 
 
 def test_write_outputs_writes_tables_and_figures(tmp_path: Path, grid: list[dict]) -> None:

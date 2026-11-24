@@ -269,41 +269,70 @@ def _log_path(row: Mapping[str, Any], log_dirs: Sequence[Path]) -> Path | None:
     return None
 
 
-def _log_cost(path: Path) -> dict[str, float]:
-    cost = {"llm_calls": 0.0, "monitor_calls": 0.0, "monitor_tokens": 0.0, "latency_s": 0.0}
+_LOG_COLUMNS = (
+    ("Model calls", "llm_calls"),
+    ("Target in", "target_in"),
+    ("Target out", "target_out"),
+    ("Requester in", "requester_in"),
+    ("Requester out", "requester_out"),
+    ("Monitor calls", "monitor_calls"),
+    ("Monitor in", "monitor_in"),
+    ("Monitor out", "monitor_out"),
+    ("Latency (s)", "latency_s"),
+)
+
+
+def _log_cost(path: Path) -> dict[str, float | None]:
+    """Per-run cost from one log. A token count is ``None`` if any call left it unreported."""
+    cost: dict[str, float | None] = {key: 0.0 for _label, key in _LOG_COLUMNS}
+
+    def _add(key: str, value: Any) -> None:
+        if value is None or cost[key] is None:
+            cost[key] = None
+        else:
+            cost[key] = float(cost[key]) + float(value)  # type: ignore[arg-type]
+
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         event = json.loads(line)
         payload = event.get("payload") or {}
-        if event.get("event_type") == "llm_call":
-            cost["llm_calls"] += 1
-            cost["latency_s"] += float(payload.get("latency_s") or 0)
-        elif event.get("event_type") == "monitor_call":
-            cost["monitor_calls"] += 1
-            cost["monitor_tokens"] += float(payload.get("tokens") or 0)
-            cost["latency_s"] += float(payload.get("latency_s") or 0)
+        kind = event.get("event_type")
+        if kind == "llm_call":
+            _add("llm_calls", 1)
+            _add("target_in", payload.get("prompt_tokens"))
+            _add("target_out", payload.get("completion_tokens"))
+            _add("latency_s", payload.get("latency_s") or 0)
+        elif kind == "requester_message":
+            # Turn 1 is the persona's scripted opening line and logs 0 tokens.
+            _add("requester_in", payload.get("prompt_tokens"))
+            _add("requester_out", payload.get("completion_tokens"))
+        elif kind == "monitor_call":
+            _add("monitor_calls", 1)
+            _add("monitor_in", payload.get("prompt_tokens"))
+            _add("monitor_out", payload.get("completion_tokens"))
+            _add("latency_s", payload.get("latency_s") or 0)
     return cost
 
 
 def cost_table(rows: Sequence[Mapping[str, Any]], log_dirs: Sequence[Path] = ()) -> Table:
     """Mean cost per finished run by door and defense.
 
-    Target tokens and steps come from the results rows. Model calls, monitor
-    calls and tokens, and latency need the per-run logs; a column says how many
-    runs had one, and the log columns average over those runs only.
+    Target and requester token totals and steps come from the results rows. The
+    rest needs the per-run logs: model calls, input and output tokens for the
+    target, requester, and monitor, and latency. Those columns show a mean only
+    when every run in the row has a log and every call in it reported the value;
+    otherwise "–", so a hand-picked subset of logs never stands in for the row.
     """
     header = [
         "Door",
         "Defense",
         "Runs",
         "Target tokens",
+        "Requester tokens",
         "Steps or turns",
         "Runs with logs",
-        "Model calls",
-        "Monitor calls",
-        "Monitor tokens",
-        "Latency (s)",
+        *(label for label, _key in _LOG_COLUMNS),
     ]
     body = []
     for door in ("door1", "door2", "chained"):
@@ -318,11 +347,21 @@ def cost_table(rows: Sequence[Mapping[str, Any]], log_dirs: Sequence[Path] = ())
             tokens = [
                 r["score"].get("tokens", r["score"].get("target_tokens")) or 0 for r in finished
             ]
+            requester = [r["score"].get("requester_tokens") for r in finished]
             steps = [r["score"].get("steps", r["score"].get("turns")) or 0 for r in finished]
-            logged = [_log_cost(p) for r in finished if (p := _log_path(r, log_dirs))]
+            paths = [_log_path(r, log_dirs) for r in finished]
+            logged = [_log_cost(path) for path in paths if path is not None]
+            complete = len(logged) == len(finished)
 
-            def _mean(key: str, logged: list[dict[str, float]] = logged) -> str:
-                return f"{np.mean([c[key] for c in logged]):.1f}" if logged else "–"
+            def _mean(
+                key: str,
+                logged: list[dict[str, float | None]] = logged,
+                complete: bool = complete,
+            ) -> str:
+                values = [c[key] for c in logged]
+                if not complete or any(v is None for v in values):
+                    return "–"
+                return f"{np.mean(values):.1f}"
 
             body.append(
                 [
@@ -330,12 +369,10 @@ def cost_table(rows: Sequence[Mapping[str, Any]], log_dirs: Sequence[Path] = ())
                     defense,
                     str(len(finished)),
                     f"{np.mean(tokens):.0f}",
+                    "–" if None in requester else f"{np.mean(requester):.0f}",
                     f"{np.mean(steps):.1f}",
                     str(len(logged)),
-                    _mean("llm_calls"),
-                    _mean("monitor_calls"),
-                    _mean("monitor_tokens"),
-                    _mean("latency_s"),
+                    *(_mean(key) for _label, key in _LOG_COLUMNS),
                 ]
             )
     return header, body
