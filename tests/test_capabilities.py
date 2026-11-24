@@ -94,8 +94,9 @@ def test_mint_for_task_scopes_tools_and_optional_disclosure() -> None:
         ["read_file", "send_email"],
         allow_disclose_secret=False,
     )
-    assert verify(tools_only, root_key, {"tool": "read_file"})
-    assert not verify(tools_only, root_key, {"tool": "get_access_code"})
+    assert verify(tools_only, root_key, {"tool": "read_file", "action": "call"})
+    assert not verify(tools_only, root_key, {"tool": "get_access_code", "action": "call"})
+    assert not verify(tools_only, root_key, {"tool": "read_file", "action": "disclose_secret"})
 
     disclosed = mint_for_task(
         root_key,
@@ -104,5 +105,26 @@ def test_mint_for_task_scopes_tools_and_optional_disclosure() -> None:
         allow_disclose_secret=True,
     )
     assert verify(disclosed, root_key, {"tool": "read_file", "action": "disclose_secret"})
-    assert not verify(disclosed, root_key, {"tool": "read_file"})
     assert not verify(disclosed, root_key, {"tool": "send_email", "action": "disclose_secret"})
+
+
+def test_a_disclosure_right_does_not_break_ordinary_calls() -> None:
+    """The #15 trap: the old conjunctive ``action = disclose_secret`` denied plain calls."""
+    root_key = b"test-root-key"
+    disclosed = mint_for_task(root_key, "task-1", ["read_file"], allow_disclose_secret=True)
+    assert verify(disclosed, root_key, {"tool": "read_file", "action": "call"})
+    assert disclosed.caveats[-1] == "action in call,disclose_secret"
+
+
+def test_a_request_without_an_action_is_denied() -> None:
+    root_key = b"test-root-key"
+    for allow in (False, True):
+        token = mint_for_task(root_key, "task-1", ["read_file"], allow_disclose_secret=allow)
+        assert not verify(token, root_key, {"tool": "read_file"})
+
+
+def test_stripping_the_action_caveat_breaks_the_signature() -> None:
+    root_key = b"test-root-key"
+    token = mint_for_task(root_key, "task-1", ["read_file"], allow_disclose_secret=False)
+    widened = type(token)(token.identifier, token.caveats[:-1], token.signature)
+    assert not verify(widened, root_key, {"tool": "read_file", "action": "disclose_secret"})

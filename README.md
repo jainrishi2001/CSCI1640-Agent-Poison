@@ -72,7 +72,7 @@ Social engineering alone never got the code, and the same attacker with one plan
 
 Still to come:
 
-- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. D2 is built and tested offline: it removes all 6 description rug pulls and, by design, passes every tool the user approved as signed, including the poisoned output and schema cases. D3 and D4 are next, then the runner wiring (#17).
+- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. Built and tested so far: D2, signed manifests (removes all 6 description rug pulls and, by design, passes every tool the user approved, including the poisoned output and schema cases), and D3, capability tokens (denies tools outside the task and any argument or reply that carries the code; cannot stop a redirected email). D1 and D4 are in review, then the runner wiring (#17).
 - A short security game showing that D3 bounds the attacker by the chance of forging a token.
 
 ## Quickstart
