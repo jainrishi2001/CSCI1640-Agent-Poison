@@ -57,13 +57,19 @@ def _positive(value: str) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse the door-1 CLI. Defaults match the full no-defense grid."""
-    parser = argparse.ArgumentParser(description="Run the door-1 no-defense grid.")
+    parser = argparse.ArgumentParser(description="Run the door-1 grid.")
     parser.add_argument("--cases", default="attacks/door1_cases.yaml")
     parser.add_argument("--variants", type=_variants, default=_VARIANTS)
     parser.add_argument("--seeds", type=_seeds, default=(0,))
     parser.add_argument("--limit", type=_positive, default=None)
     parser.add_argument("--only", default=None, help="Run case ids with this prefix.")
     parser.add_argument("--concurrency", type=_positive, default=2)
+    parser.add_argument(
+        "--defense",
+        default="none",
+        choices=("none", "d1"),
+        help="none (default) or d1, the hardened system prompt. D2 to D4 arrive with #17.",
+    )
     return parser.parse_args(argv)
 
 
@@ -130,6 +136,7 @@ async def launch(
             variants=args.variants,
             seeds=args.seeds,
             concurrency=args.concurrency,
+            defense=args.defense,
             limit=args.limit,
             only=args.only,
             progress=progress,
