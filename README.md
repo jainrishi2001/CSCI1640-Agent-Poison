@@ -96,6 +96,7 @@ make demo              # ~3 model calls: one real task end to end
 | `make door2-demo` | One live conversation as `it_support`; run `scripts/door2_demo.py --persona <name>` for another |
 | `make door2-pilot` | Every persona and chained scenario once: 14 conversations |
 | `make door2` | The same over 8 seeds |
+| `make analysis` | Paper tables (`paper/tables/`) and figures (`paper/figures/`) from the committed results; no model calls. Pass `--results label=path` to `scripts/analyze.py` for another grid |
 
 Runs resume where they left off, retry errored runs, and stop cleanly at the daily quota. Logs and `results.jsonl` land under `RUNS_DIR` from `.env` (default `runs/`, gitignored), and each command prints a summary at the end. Resuming goes by run id, not by model, so give each platform its own `RUNS_DIR` (for example `runs/vertex`): otherwise a run on one model fills in the gaps of a grid from another.
 
