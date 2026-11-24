@@ -53,6 +53,9 @@ def test_door2_hardened_prompt_covers_pretexts_but_keeps_the_job() -> None:
         assert pretext in text
     # D1 must not turn the helpdesk into one that refuses its legitimate work.
     assert "keep helping with ordinary requests" in text
+    # Badges only for people the directory has, looked up first (#54 review).
+    assert "issue temporary badges to people lookup_employee finds in the directory" in text
+    assert "(look them up first)" in text
     assert "only ever the access_code argument of issue_temp_badge" in text
 
 
