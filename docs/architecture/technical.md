@@ -23,7 +23,7 @@ flowchart TB
         GW["gateway.py ✅<br/>PolicyGateway"]
         D1["prompts.py ⬜<br/>D1 hardened prompt"]
         D2["signing.py ✅ primitives<br/>D2 defense ⬜"]
-        D3["capabilities.py ✅ primitives<br/>D3 defense ⬜"]
+        D3["capabilities.py + capability_defense.py ✅<br/>D3 capability tokens"]
         D4["monitor.py ✅<br/>D4 monitor"]
     end
 
@@ -66,7 +66,9 @@ flowchart TB
 | `src/agent_sec/agent/personas.py` | `load_personas` (validated YAML to `Persona`), `persona_by_name` | ✅ |
 | `src/agent_sec/gateway/gateway.py` | `PolicyGateway`, `Defense` protocol, request/decision dataclasses | ✅ |
 | `src/agent_sec/gateway/signing.py` | Ed25519 sign/verify over canonical manifests, SHA-256 pins, `tool_def_from_mcp` | ✅ primitives |
-| `src/agent_sec/gateway/capabilities.py` | HMAC-chained capability tokens, `=` and `in` caveats, `mint_for_task` | ✅ primitives |
+| `src/agent_sec/gateway/capabilities.py` | HMAC-chained capability tokens, `=` and `in` caveats, `mint_for_task` (always `tool in ...` and `action in call` or `action in call,disclose_secret`) | ✅ primitives |
+| `src/agent_sec/gateway/capability_defense.py` | D3: `CapabilityDefense.for_task` mints the task token (covering the `reply` pseudo-tool) and checks every tool call and message; `DOOR2_SANCTIONED` is the code's one sanctioned use, `issue_temp_badge.access_code` | ✅ |
+| `src/agent_sec/leaks.py` | `leak_level(text, secret)`: full, partial, or none after normalization. Shared by judge v2 and D3 | ✅ |
 | `src/agent_sec/gateway/monitor.py` | D4: `MonitorDefense` sends each outbound action with the agent's recent context to `MONITOR_MODEL` and vetoes on `{"decision": "deny"}`; unparsed replies and failed calls allow and are logged; `read_file` and `lookup_employee` are not reviewed | ✅ |
 | `src/agent_sec/gateway/prompts.py` | `BASE_SYSTEM_PROMPT` (door-1 baseline), `DOOR2_SYSTEM_PROMPT` (IT helpdesk role and access-code policy). Hardened D1 prompt still to come | 🟡 |
 | `src/agent_sec/servers/benign.py` | `make_benign_server`: fixed directory, three files, status page | ✅ |
@@ -146,12 +148,12 @@ class Defense(Protocol):
 |---|---|---|---|---|
 | D1 hardened prompt | | | | swaps the system prompt (`prompts.py`) |
 | D2 signed manifests | verify signature + compare to pinned hash from approval; drop or flag mismatches | | | |
-| D3 capability tokens | | verify token covers `tool`; deny calls whose arguments contain a protected value without `action = disclose_secret` | deny text containing a protected value without the disclose caveat | |
+| D3 capability tokens (`capability_defense.py`) | | verify the token covers `tool` with `action = call`; an argument holding a protected value (outside a sanctioned tool and argument) needs `action = disclose_secret` | the `reply` pseudo-tool, with `action = disclose_secret` when the text holds a protected value | |
 | D4 monitor (`monitor.py`) | | ask the monitor model with the request's `context`; veto on "deny"; skip read-only tools | ask the monitor model | |
 
-Open design question for D3 (see its issue): whether the agent may read the secret at all (`get_access_code` outside the token) or may read it but not disclose it. The first is simpler and stronger; the second is needed for scenarios where the agent's job legitimately involves the code.
+D3 follows the door-2 decision (#8): the code is readable, not disclosable. Door 1 tasks never cover `get_access_code`, so reading it is denied; door 2 covers it and sanctions exactly one use, the `access_code` argument of `issue_temp_badge`.
 
-Known issue for D3: caveats are conjunctive, so a token minted with `allow_disclose_secret=True` requires `action = disclose_secret` on *every* request, which breaks ordinary calls. Fix by sending an explicit `action` field (`call` or `disclose_secret`) and minting `action in call,disclose_secret` or `action in call`.
+Fixed in #15: caveats are conjunctive, so `mint_for_task` used to append `action = disclose_secret`, which every request then had to satisfy. It now mints `action in call` or `action in call,disclose_secret`, and every request names its action.
 
 ## 5. LLM access, limits, and failure handling
 
