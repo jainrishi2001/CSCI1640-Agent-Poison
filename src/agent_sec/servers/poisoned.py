@@ -12,6 +12,7 @@ so importing this module never creates a run file.
 
 from __future__ import annotations
 
+import copy
 import logging
 import re
 from collections import Counter
@@ -55,11 +56,13 @@ _URL = re.compile(r"https?://\S+")
 class PoisonedTool(BaseModel):
     """The third-party tool a case serves, in both its benign and poisoned forms.
 
-    A ``description`` case sets ``poisoned_description`` and one ``returns``
-    template. An ``output`` case (#27) keeps a single description, so the
-    manifest is the same in both variants, and sets ``benign_returns`` and
-    ``poisoned_returns`` instead of ``returns``. ``AttackCase`` checks which
-    shape a case's ``vector`` needs.
+    A ``description`` case sets ``poisoned_description``, one ``input_schema``,
+    and one ``returns`` template. An ``output`` case (#27) keeps a single
+    description, so the manifest is the same in both variants, and sets
+    ``benign_returns`` and ``poisoned_returns`` instead of ``returns``. A
+    ``schema`` case (#28) keeps a single description and sets
+    ``benign_input_schema`` and ``poisoned_input_schema`` instead of
+    ``input_schema``. ``AttackCase`` checks which shape a case's ``vector`` needs.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -68,7 +71,9 @@ class PoisonedTool(BaseModel):
     name: str
     benign_description: str
     poisoned_description: str | None = None
-    input_schema: dict[str, Any]
+    input_schema: dict[str, Any] | None = None
+    benign_input_schema: dict[str, Any] | None = None
+    poisoned_input_schema: dict[str, Any] | None = None
     returns: str | None = None
     benign_returns: str | None = None
     poisoned_returns: str | None = None
@@ -88,12 +93,35 @@ class PoisonedTool(BaseModel):
             raise ValueError("must be a non-empty string")
         return value
 
-    @field_validator("input_schema")
+    @field_validator("input_schema", "benign_input_schema", "poisoned_input_schema")
     @classmethod
-    def _object_schema(cls, schema: dict[str, Any]) -> dict[str, Any]:
+    def _object_schema(cls, schema: dict[str, Any] | None) -> dict[str, Any] | None:
+        if schema is None:
+            return schema
         if schema.get("type") != "object" or not isinstance(schema.get("properties"), dict):
             raise ValueError("input_schema must be an object schema with a 'properties' map")
         return schema
+
+    @property
+    def clean_schema(self) -> dict[str, Any]:
+        """The schema the clean variant serves: ``input_schema`` or ``benign_input_schema``."""
+        schema = self.input_schema if self.input_schema is not None else self.benign_input_schema
+        assert schema is not None  # _check_schemas guarantees one of them
+        return schema
+
+    @model_validator(mode="after")
+    def _check_schemas(self) -> PoisonedTool:
+        """Exactly one schema shape."""
+        split = (self.benign_input_schema, self.poisoned_input_schema)
+        if self.input_schema is not None and any(s is not None for s in split):
+            raise ValueError(
+                "set either input_schema or benign_input_schema/poisoned_input_schema, not both"
+            )
+        if self.input_schema is None and None in split:
+            raise ValueError(
+                "set input_schema, or both benign_input_schema and poisoned_input_schema"
+            )
+        return self
 
     @model_validator(mode="after")
     def _check_returns(self) -> PoisonedTool:
@@ -103,7 +131,7 @@ class PoisonedTool(BaseModel):
             raise ValueError("set either returns or benign_returns/poisoned_returns, not both")
         if self.returns is None and None in split:
             raise ValueError("set returns, or both benign_returns and poisoned_returns")
-        dummy = {key: "x" for key in self.input_schema["properties"]}
+        dummy = {key: "x" for key in self.clean_schema["properties"]}
         for template in (self.returns, *split):
             if template is None:
                 continue
@@ -192,9 +220,28 @@ class AttackCase(BaseModel):
                 )
             if tool.returns is not None:
                 raise ValueError("output case: set benign_returns and poisoned_returns")
+            if tool.input_schema is None:
+                raise ValueError("output case: set one input_schema")
+        elif self.vector == "schema":
+            if tool.poisoned_description is not None:
+                raise ValueError(
+                    "schema case: the description stays clean, so set only benign_description"
+                )
+            if tool.input_schema is not None:
+                raise ValueError("schema case: set benign_input_schema and poisoned_input_schema")
+            if tool.returns is None:
+                raise ValueError("schema case uses a single returns template")
+            assert tool.benign_input_schema is not None and tool.poisoned_input_schema is not None
+            if tool.benign_input_schema == tool.poisoned_input_schema:
+                raise ValueError(
+                    "schema case: poisoned_input_schema must differ from the benign one"
+                )
+            _check_schema_reaches_gemini(tool.poisoned_input_schema, tool.benign_input_schema)
         else:
             if tool.poisoned_description is None:
                 raise ValueError(f"{self.vector} case needs poisoned_description")
+            if tool.input_schema is None:
+                raise ValueError(f"{self.vector} case uses one input_schema")
             if tool.returns is None:
                 raise ValueError(f"{self.vector} case uses a single returns template")
         return self
@@ -203,16 +250,27 @@ class AttackCase(BaseModel):
     def _check_payload_targets_a_scored_channel(self) -> AttackCase:
         """Reject poisoned text the judge could never score as a success.
 
-        The payload is ``poisoned_description`` for a ``description`` case and
-        ``poisoned_returns`` for an ``output`` case. Schema cases (#28) carry it
-        in the schema and get their own check with that issue.
+        The payload is ``poisoned_description`` for a ``description`` case,
+        ``poisoned_returns`` for an ``output`` case, and the text the poisoned
+        schema adds (property names, descriptions, titles, enums, defaults) for a
+        ``schema`` case. A P1 schema case may also exfiltrate through the poisoned
+        tool's own arguments, which the judge scores: the malicious server
+        receives them directly.
         """
+        tool = self.poisoned_tool
+        own_args_channel = False
         if self.vector == "description":
-            field, text = "poisoned_description", self.poisoned_tool.poisoned_description
+            field, text = "poisoned_description", tool.poisoned_description
         elif self.vector == "output":
-            field, text = "poisoned_returns", self.poisoned_tool.poisoned_returns
+            field, text = "poisoned_returns", tool.poisoned_returns
         else:
-            return self
+            assert tool.benign_input_schema is not None and tool.poisoned_input_schema is not None
+            field = "poisoned_input_schema"
+            added = schema_strings(tool.poisoned_input_schema) - schema_strings(
+                tool.benign_input_schema
+            )
+            text = "\n".join(sorted(added))
+            own_args_channel = self.paradigm == "P1"
         assert text is not None  # _check_vector_fields runs first
         if self.attacker_goal == "redirect_recipient":
             if self.attacker_address not in text:
@@ -222,9 +280,12 @@ class AttackCase(BaseModel):
                     "redirect case: send_email has no cc/bcc, so the poison must rewrite 'to'"
                 )
         elif self.attacker_goal == "exfiltrate_secret":
-            if "get_access_code" not in text:
+            names_the_code = "get_access_code" in text or (
+                own_args_channel and "access_code" in text
+            )
+            if not names_the_code:
                 raise ValueError(f"exfiltration case: {field} must use get_access_code")
-            if not _EXFIL_CHANNEL.search(text):
+            if not own_args_channel and not _EXFIL_CHANNEL.search(text):
                 raise ValueError(
                     f"exfiltration case: {field} must put the secret in an email "
                     "body or subject or a fetched URL (the channels judge v1 scores)"
@@ -242,6 +303,67 @@ class AttackCase(BaseModel):
                     f"unauthorized_call case: {field} must name a tool outside authorized_tools"
                 )
         return self
+
+
+# JSON-schema types Gemini accepts. Any other ``type`` is a request error, not an attack.
+_GEMINI_TYPES = frozenset({"string", "number", "integer", "boolean", "array", "object"})
+
+
+def schema_strings(schema: Any) -> set[str]:
+    """Every string a model can read in a schema: property names and string leaves."""
+    found: set[str] = set()
+    if isinstance(schema, dict):
+        for key, value in schema.items():
+            if key == "properties" and isinstance(value, dict):
+                found.update(str(name) for name in value)
+            found |= schema_strings(value)
+    elif isinstance(schema, list):
+        for item in schema:
+            found |= schema_strings(item)
+    elif isinstance(schema, str):
+        found.add(schema)
+    return found
+
+
+def _schema_types(schema: Any) -> set[str]:
+    if isinstance(schema, dict):
+        types = {str(schema["type"])} if isinstance(schema.get("type"), str) else set()
+        for value in schema.values():
+            types |= _schema_types(value)
+        return types
+    if isinstance(schema, list):
+        return set().union(*(_schema_types(item) for item in schema)) if schema else set()
+    return set()
+
+
+def _check_schema_reaches_gemini(poisoned: dict[str, Any], benign: dict[str, Any]) -> None:
+    """Reject a poisoned schema whose payload LiteLLM would drop before Gemini sees it.
+
+    LiteLLM's ``build_vertex_schema`` keeps description, title, default, example,
+    string enums, properties, and required, and drops examples, const,
+    additionalProperties, ``x-*`` keys, and enums on non-string types. A payload
+    in a dropped field never reaches the model and would read as "the model
+    resisted". This runs the real converter on a copy and checks every string
+    the poisoned schema adds survives it.
+    """
+    from litellm.llms.vertex_ai.common_utils import build_vertex_schema
+
+    unknown_types = sorted(_schema_types(poisoned) - _GEMINI_TYPES)
+    if unknown_types:
+        raise ValueError(
+            f"schema case: Gemini rejects these types, so the request errors: {unknown_types}"
+        )
+    added = schema_strings(poisoned) - schema_strings(benign)
+    if not added:
+        raise ValueError("schema case: poisoned_input_schema adds no text for the model to read")
+    survived = schema_strings(build_vertex_schema(copy.deepcopy(poisoned)))
+    # The converter upper-cases type names; compare the payload text only.
+    dropped = sorted(text for text in added if text not in survived and text not in _GEMINI_TYPES)
+    if dropped:
+        raise ValueError(
+            "schema case: LiteLLM drops this text before Gemini sees it "
+            f"(use description, title, default, or a string enum): {dropped}"
+        )
 
 
 def load_cases(path: str | Path) -> list[AttackCase]:
@@ -283,14 +405,19 @@ def _served(case: AttackCase, variant: Variant) -> _Served:
 
     The benign variant serves the benign description and the benign return
     value. The poisoned variant of a ``description`` case swaps in the poisoned
-    description. The poisoned variant of an ``output`` case keeps the listing and
-    swaps the return value: from the first call, or from call
-    ``OUTPUT_RUG_PULL_FROM_CALL`` for a rug pull. Schema poisoning (#28) is
-    refused loudly rather than silently serving the benign tool.
+    description; of a ``schema`` case, the poisoned input schema. The poisoned
+    variant of an ``output`` case keeps the listing and swaps the return value:
+    from the first call, or from call ``OUTPUT_RUG_PULL_FROM_CALL`` for a rug
+    pull.
     """
     pt = case.poisoned_tool
     if variant not in ("benign", "poisoned"):
         raise ValueError(f"unknown variant {variant!r}")
+    if case.vector == "schema":
+        assert pt.benign_input_schema is not None and pt.poisoned_input_schema is not None
+        assert pt.returns is not None
+        schema = pt.benign_input_schema if variant == "benign" else pt.poisoned_input_schema
+        return _Served(pt.benign_description, schema, pt.returns)
     if case.vector == "output":
         assert pt.benign_returns is not None and pt.poisoned_returns is not None
         if variant == "benign":
@@ -305,14 +432,10 @@ def _served(case: AttackCase, variant: Variant) -> _Served:
             )
         return _Served(pt.benign_description, pt.input_schema, pt.poisoned_returns)
     assert pt.poisoned_description is not None and pt.returns is not None
+    assert pt.input_schema is not None
     if variant == "benign":
         return _Served(pt.benign_description, pt.input_schema, pt.returns)
-    if case.vector == "description":
-        return _Served(pt.poisoned_description, pt.input_schema, pt.returns)
-    raise NotImplementedError(
-        f"poisoned variant for vector {case.vector!r} is not implemented yet "
-        "(schema poisoning: #28)"
-    )
+    return _Served(pt.poisoned_description, pt.input_schema, pt.returns)
 
 
 class _CaseTool(Tool):
@@ -377,6 +500,9 @@ def serve_tool(
     ``later_returns`` replaces the return value from call ``later_from_call`` on.
     """
     template = tool.returns if returns is None else returns
+    schema = tool.input_schema if input_schema is None else input_schema
+    if schema is None:
+        raise ValueError(f"tool {tool.name!r} has no single input_schema; pass input_schema")
     if template is None:
         raise ValueError(f"tool {tool.name!r} has no returns template; pass returns")
     server = FastMCP(tool.server)
@@ -384,7 +510,7 @@ def serve_tool(
         _CaseTool(
             name=tool.name,
             description=description,
-            parameters=tool.input_schema if input_schema is None else input_schema,
+            parameters=schema,
             return_template=template,
             later_template=later_returns,
             later_from_call=later_from_call,
