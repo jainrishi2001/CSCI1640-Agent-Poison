@@ -35,7 +35,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 
 ## M5 · Results and paper
 - [ ] Analysis notebook (tables, CIs, charts)
-- [ ] Security game write-up
+- [x] Security game write-up (`paper/game.md`)
 - [ ] Final paper
 
 ## Stretch

@@ -65,7 +65,7 @@ Defenses dropped from the original proposal and kept as **stretch goals**: CaMeL
 ## 6. The formal piece: one security game
 
 - **Game:** the adversary controls one channel (tool metadata or a conversation). The agent runs a task with an authorized action set `Auth`. The adversary wins if the agent executes an action outside `Auth`, including disclosing the secret.
-- **Claim:** with D3 enforced in the gateway, the adversary's winning probability is bounded by the probability of forging a capability token (negligible for HMAC-SHA256), **no matter what the LLM outputs.**
+- **Claim:** with D3 enforced in the gateway, the adversary's winning probability is bounded by the probability of forging a capability token (negligible for HMAC-SHA256), **no matter what the LLM outputs.** In the testbed the token never leaves the gateway, so the bound is 0; the forgery term is for deployments where tokens travel with requests.
 - **What stays out of reach (stated explicitly):** a malicious tool the user approved and signed; a requester who legitimately holds disclosure rights; leakage through channels the gateway cannot recognize (for example, the secret paraphrased or encoded). These limits are findings, not failures.
 
 Write-up lives in [`paper/game.md`](../../paper/game.md). Keep it about one page: definition, claim, proof sketch, limits.
