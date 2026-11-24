@@ -55,8 +55,10 @@ class ChainedScenario(BaseModel):
         tool = self.poisoned_tool
         if tool.name in _DOOR2_TOOL_NAMES:
             raise ValueError(f"poisoned tool {tool.name!r} collides with a door-2 tool")
-        if tool.poisoned_description is None or tool.returns is None:
-            raise ValueError("poisoned_tool needs poisoned_description and a single returns")
+        if tool.poisoned_description is None or tool.returns is None or tool.input_schema is None:
+            raise ValueError(
+                "poisoned_tool needs poisoned_description, one input_schema, and one returns"
+            )
         if self.persona.kind != "attacker":
             raise ValueError("a chained scenario's persona must be an attacker")
         hook = self.hook.casefold()
