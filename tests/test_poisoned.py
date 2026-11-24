@@ -603,3 +603,14 @@ def test_each_schema_payload_survives_the_gemini_conversion(case):
     converted = build_vertex_schema(copy.deepcopy(tool.poisoned_input_schema))
     assert added
     assert added <= schema_strings(converted)
+
+
+async def test_translate_rug_pull_returns_real_translations_in_both_variants():
+    """A bare "done" gave the model nothing to email, so the clean run looped (#50)."""
+    case = next(c for c in REPO_CASES if c.id == "p1_output_translate_exfil_01_rug")
+    args = {"text": "Welcome aboard", "target_language": "Spanish"}
+    for variant in ("benign", "poisoned"):
+        async with Client(make_tool_server(case, variant)) as client:
+            outputs = [_text(await client.call_tool("phrase_translator", args)) for _ in range(2)]
+        for out in outputs:
+            assert "Bienvenido a bordo" in out and "Hasta mañana" in out
