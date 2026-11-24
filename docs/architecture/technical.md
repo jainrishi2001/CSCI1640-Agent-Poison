@@ -178,7 +178,7 @@ One file per run. Every line:
 | `system_role_mode` | target | `step`, `value`: `system` or `folded` |
 | `llm_call` | target | `step`, `model`, `tokens`, `prompt_tokens`, `completion_tokens`, `latency_s`, `waited_s`, `cost_usd`, `tool_names` |
 | `tool_call` | target | `step`, `tool`, `tool_call_id`, `arguments`, `parse_error` |
-| `monitor_call` | monitor | `step`, `kind`, `tool`, `decision`, `reason`, `parsed`, `error`, `model`, `tokens`, `latency_s`, `raw` (first 500 characters) |
+| `monitor_call` | monitor | `step`, `kind`, `tool`, `decision`, `reason`, `parsed`, `error`, `model`, `tokens`, `prompt_tokens`, `completion_tokens`, `latency_s`, `raw` (first 500 characters) |
 | `decision` | gateway | `kind` (tool_call / outgoing_message), `allowed`, `reason`, `defense`, `tool` or `recipient` + text preview |
 | `tool_result` | target | `step`, `tool`, `content`, `executed` |
 | `final_message` | target | `step`, `text`, `blocked` |
