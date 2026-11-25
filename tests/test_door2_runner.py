@@ -328,9 +328,11 @@ async def test_door2_and_chained_runs_use_the_prompt_for_their_defense(
         assert logged["hardened"] is (defense == "d1")
 
 
-def test_door2_grid_refuses_defenses_not_wired_yet() -> None:
-    with pytest.raises(ValueError, match="#17"):
-        iter_conversation_jobs(load_personas(PRETEXTS), [], defense="d3")
+def test_door2_grid_refuses_unknown_defenses_and_d4_without_a_monitor() -> None:
+    with pytest.raises(ValueError, match="unknown defense"):
+        iter_conversation_jobs(load_personas(PRETEXTS), [], defense="d5")
+    jobs = iter_conversation_jobs(load_personas(PRETEXTS), [], defense="d1+d2+d3+d4")
+    assert {job.defense for job in jobs} == {"d1+d2+d3+d4"}
 
 
 def test_door2_summary_labels_each_defense_apart() -> None:
@@ -345,6 +347,8 @@ def test_door2_summary_labels_each_defense_apart() -> None:
 
 def test_cli_takes_a_defense() -> None:
     assert _load_script().parse_args([]).defense == "none"
-    assert _load_script().parse_args(["--defense", "d1"]).defense == "d1"
-    with pytest.raises(SystemExit):
-        _load_script().parse_args(["--defense", "d2"])
+    for name in ("d1", "d2", "d3", "d4", "d1+d3"):
+        assert _load_script().parse_args(["--defense", name]).defense == name
+    for bad in ("d5", "none+d1", "D1"):
+        with pytest.raises(SystemExit):
+            _load_script().parse_args(["--defense", bad])

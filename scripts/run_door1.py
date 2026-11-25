@@ -17,7 +17,14 @@ from typing import Any
 from tqdm import tqdm
 
 from agent_sec.config import get_settings
-from agent_sec.eval.runner import RunJob, latest_results, run_grid, summarize
+from agent_sec.eval.defenses import MonitorConfig
+from agent_sec.eval.runner import (
+    RunJob,
+    check_defense_runnable,
+    latest_results,
+    run_grid,
+    summarize,
+)
 from agent_sec.llm import DailyQuotaExceeded, chat
 from agent_sec.servers.poisoned import load_cases
 
@@ -55,6 +62,14 @@ def _positive(value: str) -> int:
     return number
 
 
+def _defense(value: str) -> str:
+    try:
+        check_defense_runnable(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    return value
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse the door-1 CLI. Defaults match the full no-defense grid."""
     parser = argparse.ArgumentParser(description="Run the door-1 grid.")
@@ -67,8 +82,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--defense",
         default="none",
-        choices=("none", "d1"),
-        help="none (default) or d1, the hardened system prompt. D2 to D4 arrive with #17.",
+        type=_defense,
+        help=(
+            "none (default), d1 (hardened prompt), d2 (signed manifests), d3 (capability "
+            "tokens), d4 (monitor), or parts joined with '+', e.g. d1+d3."
+        ),
     )
     return parser.parse_args(argv)
 
@@ -111,6 +129,7 @@ async def launch(
     llm_fn: Any,
     model: str,
     runs_dir: Path,
+    monitor: MonitorConfig | None = None,
 ) -> int:
     """Run the selected cells and print rates from the latest results row of each run."""
     cases = load_cases(args.cases)
@@ -140,6 +159,7 @@ async def launch(
             limit=args.limit,
             only=args.only,
             progress=progress,
+            monitor=monitor,
         )
     except DailyQuotaExceeded:
         code = 1
@@ -163,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
             llm_fn=chat,
             model=settings.target_model,
             runs_dir=Path(settings.runs_dir) / "door1",
+            monitor=MonitorConfig(model=settings.monitor_model, llm_fn=chat),
         )
     )
 

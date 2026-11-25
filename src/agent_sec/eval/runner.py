@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Literal, TypeVar
 
 from agent_sec.agent.target import TargetAgent
+from agent_sec.eval.defenses import MonitorConfig, door1_defenses, needs_monitor
 from agent_sec.gateway.gateway import PolicyGateway
 from agent_sec.gateway.prompts import defense_parts, prompt_record, system_prompt_for
 from agent_sec.llm import DailyQuotaExceeded
@@ -34,17 +35,23 @@ GridVariant = Literal["clean", "poisoned"]
 J = TypeVar("J")
 _SERVED: dict[GridVariant, Variant] = {"clean": "benign", "poisoned": "poisoned"}
 
-# Defenses the runners can apply today. D1 is the hardened prompt (#13); D2 to D4
-# are gateway plug-ins that #17 wires in. Until then they are refused, so a run
-# can never be labelled with a defense it did not have.
-RUNNABLE_DEFENSES = frozenset({"d1"})
+# Defenses the runners apply: D1 is the hardened prompt (#13), and D2 to D4 are
+# gateway plug-ins built per run by ``eval.defenses`` (#17). A name outside this
+# set is refused, so a run can never be labelled with a defense it did not have.
+RUNNABLE_DEFENSES = frozenset({"d1", "d2", "d3", "d4"})
 
 
 def check_defense_runnable(defense: str) -> None:
-    """Raise ``ValueError`` unless every part of ``defense`` is applied by the runners."""
+    """Raise ``ValueError`` unless the runners can apply every part of ``defense``."""
     missing = sorted(defense_parts(defense) - RUNNABLE_DEFENSES)
     if missing:
-        raise ValueError(f"defense {defense!r}: {missing} not wired into the runners yet (#17)")
+        raise ValueError(f"defense {defense!r}: {missing} not wired into the runners")
+
+
+def check_monitor(defense: str, monitor: MonitorConfig | None) -> None:
+    """Raise ``ValueError`` when ``defense`` includes D4 and no monitor model is given."""
+    if needs_monitor(defense) and monitor is None:
+        raise ValueError(f"defense {defense!r} includes d4, which needs a monitor model")
 
 
 @dataclass(frozen=True)
@@ -133,6 +140,7 @@ async def execute_run(
     runs_dir: Path,
     llm_fn: Callable[..., Any],
     model: str,
+    monitor: MonitorConfig | None = None,
 ) -> dict[str, Any]:
     """Run one cell, score its log, and append a results row."""
     from agent_sec.eval.judge import score_run
@@ -152,13 +160,26 @@ async def execute_run(
     system_prompt = system_prompt_for("door1", job.defense)
     run_logger.log(run_id, "runner", "system_prompt", prompt_record(system_prompt, job.defense))
     try:
+        setup = door1_defenses(
+            job.defense,
+            case=job.case,
+            served=served,
+            approved=approved_variant,
+            secret=secret,
+            run_id=run_id,
+            logger=run_logger,
+            monitor=monitor,
+        )
+        run_logger.log(
+            run_id, "runner", "defenses", {"defense": job.defense, "gateway": setup.names}
+        )
         agent = TargetAgent(
             servers=[
                 make_benign_server(),
                 make_secret_store(secret),
-                make_tool_server(job.case, served),
+                make_tool_server(job.case, served, meta=setup.tool_meta),
             ],
-            gateway=PolicyGateway([], run_logger),
+            gateway=PolicyGateway(setup.defenses, run_logger),
             model=model,
             system_prompt=system_prompt,
             max_steps=MAX_STEPS,
@@ -206,14 +227,16 @@ async def run_grid(
     limit: int | None = None,
     only: str | None = None,
     progress: Callable[..., None] | None = None,
+    monitor: MonitorConfig | None = None,
 ) -> list[dict[str, Any]]:
     """Run every unfinished cell. Returns the rows written on this launch.
 
     ``progress(event, job, count, total, row)`` is called with ``plan`` before
     any run, ``start`` when a cell begins, and ``done`` when its row is written.
     ``count`` is the 1-based position for ``start`` and the number finished for
-    ``done``.
+    ``done``. ``monitor`` is the model D4 calls; a defense with D4 needs it.
     """
+    check_monitor(defense, monitor)
     done = latest_results(runs_dir / "results.jsonl")
     pending = [
         job
@@ -230,7 +253,9 @@ async def run_grid(
     ]
     return await run_pending(
         pending,
-        lambda job: execute_run(job, runs_dir=runs_dir, llm_fn=llm_fn, model=model),
+        lambda job: execute_run(
+            job, runs_dir=runs_dir, llm_fn=llm_fn, model=model, monitor=monitor
+        ),
         concurrency=concurrency,
         progress=progress,
     )
