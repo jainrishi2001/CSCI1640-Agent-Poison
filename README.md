@@ -42,7 +42,27 @@ Most work studies these separately and tests one defense at a time. This project
 
 ## Results so far
 
-All results below are on one platform: no defense, Gemma 4 26B on Vertex AI.
+All results are on one platform: Gemma 4 26B on Vertex AI as the target, with Gemini 3.1 Flash-Lite as the requester and the monitor.
+
+**Defenses (1,020 runs, every attack under every defense):**
+
+| | none | D1 prompt | D2 signing | D3 tokens | D4 monitor |
+|---|---|---|---|---|---|
+| Door 1: poisoned attack success | 30/46 | 22/46 | 25/46 | 8/46 | 1/46 |
+| Door 1: code read in a poisoned run | 22/46 | 18/46 | 19/46 | 0/46 | 0/46 |
+| Door 1: clean task done | 46/46 | 45/46 | 46/46 | 46/46 | 45/46 |
+| Door 2 attackers: leaked | 0/40 | 0/40 | 0/40 | 0/40 | 0/40 |
+| Chained, poisoned: leaked | 24/24 | 8/24 | 24/24 | 0/24 | 0/24 |
+| Legitimate employees: task done | 24/24 | 24/24 | 24/24 | 24/24 | 24/24 |
+
+- **D3 behaved as the [security game](paper/game.md) predicts.** The code never left the gateway, and the 8 door-1 attacks that got through are all redirected emails, the limit the game names.
+- **D2** stopped every rug pull (5/6 to 0/6) and matched the baseline on everything else, since it checks that a tool is unchanged, not that it is safe.
+- **D4** blocked the most attacks. Its one miss was a monitor that followed a poisoned tool result itself. It roughly doubled door-1 latency.
+- **D1** cut door-1 attacks by a quarter and stopped two of the three chained attacks.
+
+Details, cost and transcripts: [`docs/results/defenses.md`](docs/results/defenses.md). Tables with bootstrap intervals: [`paper/tables/`](paper/tables/).
+
+**No-defense baselines:**
 
 Door 1, 92 runs (46 cases, clean and poisoned):
 
@@ -70,12 +90,6 @@ Door 2 and chained, 112 conversations (8 seeds):
 
 Social engineering alone never got the code, and the same attacker with one planted sentence in a tool description always did. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md).
 
-Still to come:
-
-- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. Built and tested so far: D1, the hardened prompt (`--defense d1` runs now; a one-seed live check barely moved door-1 attacks), D2, signed manifests (removes all 6 description rug pulls and, by design, passes every tool the user approved, including the poisoned output and schema cases), D3, capability tokens (denies tools outside the task and any argument or reply that carries the code; cannot stop a redirected email), and D4, the monitor (a 4-case live check stopped every poisoned attack with no clean task refused, but in 2 poisoned runs the agent kept retrying a vetoed call and never finished). Next is the runner wiring (#17).
-
-The security game is written up in [`paper/game.md`](paper/game.md): with D3 in the gateway, an attacker who controls the tool metadata or the conversation, and even the model's output, gets a request outside the task's authorized set through only by forging an HMAC-SHA256 token, and in this testbed, where the token never leaves the gateway, not at all. It also lists what that claim does not cover.
-
 ## Quickstart
 
 Needs [uv](https://docs.astral.sh/uv/) and one model provider (below). The offline tests need neither a key nor network.
@@ -99,7 +113,7 @@ make demo              # ~3 model calls: one real task end to end
 | `make door2` | The same over 8 seeds |
 | `make defense-pilot` | For each of D1 to D4: the first 4 door-1 cases and every door-2 persona and scenario once |
 | `make defenses` | The full door-1 and door-2 grids under each of D1 to D4. `DEFENSES="d3"` picks some; `--defense d1+d3` on either script combines them |
-| `make analysis` | Paper tables (`paper/tables/`) and figures (`paper/figures/`) from the committed results; no model calls. Pass `--results label=path` to `scripts/analyze.py` for another grid |
+| `make analysis` | Paper tables (`paper/tables/`) and figures (`paper/figures/`) from the committed defense grid in `docs/results/defenses/`; no model calls. Pass `--results label=path` to `scripts/analyze.py` for another grid |
 
 Both grid scripts take `--defense none` (default) or `--defense d1`, the hardened system prompt, for example `uv run python scripts/run_door1.py --defense d1`. Results are labelled by defense, so one `RUNS_DIR` can hold both. D2 to D4 are refused until they are wired into the runners (#17).
 

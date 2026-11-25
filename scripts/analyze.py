@@ -20,7 +20,7 @@ from pathlib import Path
 
 from agent_sec.eval.analysis import load_rows, write_outputs
 
-DEFAULT_RESULTS = ("vertex=docs/results/door1-vertex", "vertex=docs/results/door2")
+DEFAULT_RESULTS = ("vertex=docs/results/defenses/door1", "vertex=docs/results/defenses/door2")
 
 
 def _source(text: str) -> tuple[str, Path]:
