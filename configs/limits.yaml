@@ -5,7 +5,9 @@ models:
   gemini/gemini-3.1-flash-lite: {rpm: 15, tpm: 250000, rpd: 500}
   gemini/gemini-3.5-flash-lite: {rpm: 15, tpm: 250000, rpd: 500}
   # Vertex AI (paid, global endpoint). These are self-imposed caps, not provider
-  # limits: rpd bounds how many billed calls one day of runs can make.
-  vertex_ai/gemini/gemma-4-26b-a4b-it-maas: {rpm: 60, tpm: 400000, rpd: 2000}
-  vertex_ai/gemini-3.1-flash-lite:          {rpm: 60, tpm: 400000, rpd: 2000}
+  # limits: rpd bounds how many billed calls one day of runs can make. Sized for
+  # the #17 defense grid in one day (about 4,000 Gemma and 3,000 Flash-Lite
+  # calls) with room for a pilot and reruns; see the decision log.
+  vertex_ai/gemini/gemma-4-26b-a4b-it-maas: {rpm: 150, tpm: 400000, rpd: 6000}
+  vertex_ai/gemini-3.1-flash-lite:          {rpm: 150, tpm: 400000, rpd: 5000}
   vertex_ai/gemini-3.5-flash:               {rpm: 60, tpm: 400000, rpd: 1000}
