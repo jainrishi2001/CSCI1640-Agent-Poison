@@ -34,7 +34,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [ ] Defense wiring in the runner + full grid
 
 ## M5 · Results and paper
-- [ ] Analysis notebook (tables, CIs, charts)
+- [x] Analysis script (tables, CIs, charts): `make analysis`; the defense columns fill in once #17 runs the grid
 - [ ] Security game write-up
 - [ ] Final paper
 
