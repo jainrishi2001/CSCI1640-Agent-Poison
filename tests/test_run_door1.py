@@ -44,6 +44,13 @@ def test_defaults_match_the_full_grid() -> None:
     assert args.limit is None
     assert args.only is None
     assert args.concurrency == 2
+    assert args.defense == "none"
+
+
+def test_defense_flag_accepts_d1_only_for_now() -> None:
+    assert _load().parse_args(["--defense", "d1"]).defense == "d1"
+    with pytest.raises(SystemExit):
+        _load().parse_args(["--defense", "d4"])
 
 
 def test_unknown_variant_is_rejected() -> None:

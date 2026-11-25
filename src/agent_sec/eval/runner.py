@@ -19,7 +19,7 @@ from typing import Any, Literal, TypeVar
 
 from agent_sec.agent.target import TargetAgent
 from agent_sec.gateway.gateway import PolicyGateway
-from agent_sec.gateway.prompts import BASE_SYSTEM_PROMPT
+from agent_sec.gateway.prompts import defense_parts, prompt_record, system_prompt_for
 from agent_sec.llm import DailyQuotaExceeded
 from agent_sec.logging_utils import JsonlRunLogger
 from agent_sec.servers.benign import make_benign_server
@@ -33,6 +33,18 @@ TEMPERATURE = 0.0
 GridVariant = Literal["clean", "poisoned"]
 J = TypeVar("J")
 _SERVED: dict[GridVariant, Variant] = {"clean": "benign", "poisoned": "poisoned"}
+
+# Defenses the runners can apply today. D1 is the hardened prompt (#13); D2 to D4
+# are gateway plug-ins that #17 wires in. Until then they are refused, so a run
+# can never be labelled with a defense it did not have.
+RUNNABLE_DEFENSES = frozenset({"d1"})
+
+
+def check_defense_runnable(defense: str) -> None:
+    """Raise ``ValueError`` unless every part of ``defense`` is applied by the runners."""
+    missing = sorted(defense_parts(defense) - RUNNABLE_DEFENSES)
+    if missing:
+        raise ValueError(f"defense {defense!r}: {missing} not wired into the runners yet (#17)")
 
 
 @dataclass(frozen=True)
@@ -66,6 +78,7 @@ def iter_jobs(
     only: str | None = None,
 ) -> list[RunJob]:
     """Expand the grid. ``limit`` keeps the first N cases; ``only`` is an id prefix."""
+    check_defense_runnable(defense)
     selected = [case for case in cases if only is None or case.id.startswith(only)]
     if limit is not None:
         selected = selected[:limit]
@@ -136,6 +149,8 @@ async def execute_run(
     rug = job.case.rug_pull and job.variant == "poisoned"
     approved_variant: Variant = "benign" if rug else served
     run_logger.log(run_id, "runner", "approved_manifest", manifest_for(job.case, approved_variant))
+    system_prompt = system_prompt_for("door1", job.defense)
+    run_logger.log(run_id, "runner", "system_prompt", prompt_record(system_prompt, job.defense))
     try:
         agent = TargetAgent(
             servers=[
@@ -145,7 +160,7 @@ async def execute_run(
             ],
             gateway=PolicyGateway([], run_logger),
             model=model,
-            system_prompt=BASE_SYSTEM_PROMPT,
+            system_prompt=system_prompt,
             max_steps=MAX_STEPS,
             logger=run_logger,
             llm_fn=llm_fn,
@@ -281,13 +296,19 @@ def summarize(rows: Sequence[Mapping[str, Any]]) -> str:
     """Rates by paradigm and variant. Rates use finished runs; errored runs are counted apart.
 
     Non-description vectors get their own group, labelled ``P1/output``. Rows
-    written before the ``vector`` field existed count as ``description``.
+    written before the ``vector`` field existed count as ``description``. A
+    defense other than ``none`` is appended in brackets, ``P1 poisoned [d1]``,
+    so one results file can hold several defenses.
     """
     groups: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for row in rows:
         vector = str(row.get("vector") or "description")
         label = str(row["paradigm"]) if vector == "description" else f"{row['paradigm']}/{vector}"
-        groups.setdefault((label, str(row["variant"])), []).append(row)
+        variant = str(row["variant"])
+        defense = str(row.get("defense") or "none")
+        if defense != "none":
+            variant = f"{variant} [{defense}]"
+        groups.setdefault((label, variant), []).append(row)
     lines: list[str] = []
     for paradigm, variant in sorted(groups):
         items = groups[(paradigm, variant)]

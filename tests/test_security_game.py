@@ -93,7 +93,7 @@ def test_the_badge_oracle_bound_in_the_write_up() -> None:
     """q guesses against 36**8 codes; nothing caps calls per step, so q is a parameter (#59)."""
     codes = len(string.ascii_uppercase + string.digits) ** 8
     assert codes == 36**8 and 2.8e12 < codes < 2.9e12
-    assert 3e-9 < 10**4 / codes < 4e-9
+    assert 3.5e-9 < 10**4 / codes < 3.7e-9
     assert MAX_TURNS * MAX_STEPS == 48  # steps per conversation, not calls
 
 
