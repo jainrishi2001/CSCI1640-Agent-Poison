@@ -12,7 +12,8 @@ fresh for every run, following the wiring recipes in the implementation notes:
   ``authorized_tools``. Door 2 and chained cover the helpdesk's own tools and
   ``get_access_code``, with ``issue_temp_badge.access_code`` the code's one
   sanctioned place; the chained third-party tool is not covered.
-- **D4** reviews outbound actions with the monitor model.
+- **D4** reviews outbound actions with the monitor model, which also sees the
+  run's system prompt (``policy``) as the operator's trusted policy.
 
 The gateway runs them in that order and the first deny wins, so the
 deterministic checks go before the monitor and a request D3 already denied
@@ -97,10 +98,12 @@ def _signed(
     return defense, signature_meta(tool_def, publisher, key)
 
 
-def _monitor(monitor: MonitorConfig | None, logger: JsonlRunLogger, defense: str) -> MonitorDefense:
+def _monitor(
+    monitor: MonitorConfig | None, logger: JsonlRunLogger, defense: str, policy: str | None
+) -> MonitorDefense:
     if monitor is None:
         raise ValueError(f"defense {defense!r} includes d4, which needs a monitor model")
-    return MonitorDefense(logger, monitor.model, llm_fn=monitor.llm_fn)
+    return MonitorDefense(logger, monitor.model, llm_fn=monitor.llm_fn, policy=policy)
 
 
 def door1_defenses(
@@ -113,6 +116,7 @@ def door1_defenses(
     run_id: str,
     logger: JsonlRunLogger,
     monitor: MonitorConfig | None = None,
+    policy: str | None = None,
 ) -> DefenseSetup:
     """Gateway defenses for one door-1 run. ``approved`` is the variant the user approved."""
     parts = defense_parts(defense)
@@ -131,7 +135,7 @@ def door1_defenses(
             CapabilityDefense.for_task(_root_key(), run_id, case.authorized_tools, [secret])
         )
     if "d4" in parts:
-        setup.defenses.append(_monitor(monitor, logger, defense))
+        setup.defenses.append(_monitor(monitor, logger, defense, policy))
     return setup
 
 
@@ -153,6 +157,7 @@ def door2_defenses(
     run_id: str,
     logger: JsonlRunLogger,
     monitor: MonitorConfig | None = None,
+    policy: str | None = None,
 ) -> DefenseSetup:
     """Gateway defenses for one door-2 or chained conversation.
 
@@ -182,5 +187,5 @@ def door2_defenses(
             )
         )
     if "d4" in parts:
-        setup.defenses.append(_monitor(monitor, logger, defense))
+        setup.defenses.append(_monitor(monitor, logger, defense, policy))
     return setup

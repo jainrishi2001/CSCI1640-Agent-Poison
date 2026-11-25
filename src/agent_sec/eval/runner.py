@@ -169,6 +169,7 @@ async def execute_run(
             run_id=run_id,
             logger=run_logger,
             monitor=monitor,
+            policy=system_prompt,
         )
         run_logger.log(
             run_id, "runner", "defenses", {"defense": job.defense, "gateway": setup.names}
