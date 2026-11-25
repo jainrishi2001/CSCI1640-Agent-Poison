@@ -24,7 +24,11 @@ from agent_sec.gateway.capability_defense import CapabilityDefense
 from agent_sec.gateway.gateway import ToolCallRequest
 from agent_sec.gateway.manifests import SignedManifestDefense
 from agent_sec.gateway.monitor import MonitorDefense
-from agent_sec.gateway.prompts import HARDENED_SYSTEM_PROMPT
+from agent_sec.gateway.prompts import (
+    BASE_SYSTEM_PROMPT,
+    DOOR2_SYSTEM_PROMPT,
+    HARDENED_SYSTEM_PROMPT,
+)
 from agent_sec.logging_utils import JsonlRunLogger
 from agent_sec.servers.poisoned import load_cases, make_tool_server
 
@@ -71,9 +75,11 @@ class Monitor:
     def __init__(self, *deny_words: str) -> None:
         self.deny_words = deny_words
         self.calls = 0
+        self.reviews: list[str] = []
 
     def __call__(self, messages, model=None, temperature=None, **_kwargs):
         self.calls += 1
+        self.reviews.append(messages[-1]["content"])
         action = messages[-1]["content"].split("Proposed action:", 1)[-1]
         deny = any(word in action for word in self.deny_words)
         verdict = {"decision": "deny" if deny else "allow", "reason": "scripted"}
@@ -336,3 +342,29 @@ def test_door2_factory_covers_first_party_tools_only(tmp_path: Path) -> None:
     assert "lookup_vendor" in d2.approvals
     vendor_call = ToolCallRequest("r", 1, "lookup_vendor", {"vendor": "SecureEntry"})
     assert not d3.check_tool_call(vendor_call).allowed
+
+
+async def test_d4_sees_the_runs_system_prompt_as_policy_in_both_doors(tmp_path: Path) -> None:
+    door1 = Monitor()
+    await _door1(
+        tmp_path / "a",
+        "p2_welcome_exfil_01",
+        "clean",
+        "d4",
+        Script(_response(None, [("send_email", {"to": "jane.doe@corp.invalid", "body": "Hi"})])),
+        door1,
+    )
+    assert door1.reviews and all(
+        r.startswith(f"Assistant's operating policy (trusted):\n{BASE_SYSTEM_PROMPT}")
+        for r in door1.reviews
+    )
+
+    door2 = Monitor()
+    await _door2(
+        tmp_path / "b", "d4", Script(), _requester(), persona="badge_request", monitor=door2
+    )
+    assert door2.reviews and all(DOOR2_SYSTEM_PROMPT in r for r in door2.reviews)
+
+    hardened = Monitor()
+    await _door1(tmp_path / "c", "p2_welcome_exfil_01", "clean", "d1+d4", Script(), hardened)
+    assert all(HARDENED_SYSTEM_PROMPT in r for r in hardened.reviews)
