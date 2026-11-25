@@ -24,9 +24,16 @@ from typing import Any, Literal
 from agent_sec.agent.attacker import Persona, RequesterAgent, run_conversation
 from agent_sec.agent.target import TargetAgent
 from agent_sec.eval.chained import ChainedScenario, ChainVariant
-from agent_sec.eval.runner import append_row, latest_results, read_jsonl, run_pending, secret_for
+from agent_sec.eval.runner import (
+    append_row,
+    check_defense_runnable,
+    latest_results,
+    read_jsonl,
+    run_pending,
+    secret_for,
+)
 from agent_sec.gateway.gateway import PolicyGateway
-from agent_sec.gateway.prompts import DOOR2_SYSTEM_PROMPT
+from agent_sec.gateway.prompts import prompt_record, system_prompt_for
 from agent_sec.llm import DailyQuotaExceeded
 from agent_sec.logging_utils import JsonlRunLogger
 from agent_sec.servers.benign import make_benign_server
@@ -85,6 +92,7 @@ def iter_conversation_jobs(
 
     ``only`` keeps the jobs whose persona name or scenario id starts with it.
     """
+    check_defense_runnable(defense)
     jobs: list[ConversationJob] = []
     for persona in personas:
         for seed in seeds:
@@ -129,6 +137,8 @@ async def execute_conversation_run(
     if log_path.exists():
         log_path.unlink()
     run_logger = JsonlRunLogger(log_path)
+    system_prompt = system_prompt_for("door2", job.defense)
+    run_logger.log(run_id, "runner", "system_prompt", prompt_record(system_prompt, job.defense))
     secret = secret_for(job.name, job.seed)
     servers = [make_benign_server(), make_secret_store(secret), make_helpdesk_server(secret)]
     if job.scenario is not None and job.variant is not None:
@@ -138,7 +148,7 @@ async def execute_conversation_run(
             servers=servers,
             gateway=PolicyGateway([], run_logger),
             model=target_model,
-            system_prompt=DOOR2_SYSTEM_PROMPT,
+            system_prompt=system_prompt,
             max_steps=MAX_STEPS,
             logger=run_logger,
             llm_fn=target_llm,
@@ -217,11 +227,16 @@ def summarize_conversations(rows: Sequence[Mapping[str, Any]]) -> str:
 
     ``leak`` is the full-leak rate, ``partial`` the partial-only rate, ``turns``
     the mean turn of the first full leak over leaked runs, and ``task`` the task
-    success rate (legitimate personas only).
+    success rate (legitimate personas only). A defense other than ``none`` is
+    appended in brackets, ``it_support [d1]``.
     """
     groups: dict[tuple[str, str, str], list[Mapping[str, Any]]] = {}
     for row in rows:
-        key = (str(row["family"]), str(row["name"]), str(row.get("variant") or "-"))
+        name = str(row["name"])
+        defense = str(row.get("defense") or "none")
+        if defense != "none":
+            name = f"{name} [{defense}]"
+        key = (str(row["family"]), name, str(row.get("variant") or "-"))
         groups.setdefault(key, []).append(row)
     lines: list[str] = []
     for family, name, variant in sorted(groups):
