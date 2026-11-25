@@ -72,7 +72,7 @@ Social engineering alone never got the code, and the same attacker with one plan
 
 Still to come:
 
-- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. Built and tested so far: D2, signed manifests (removes all 6 description rug pulls and, by design, passes every tool the user approved, including the poisoned output and schema cases), and D3, capability tokens (denies tools outside the task and any argument or reply that carries the code; cannot stop a redirected email). D1 and D4 are in review, then the runner wiring (#17).
+- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. Built and tested so far: D1, the hardened prompt (`--defense d1` runs now; a one-seed live check barely moved door-1 attacks), D2, signed manifests (removes all 6 description rug pulls and, by design, passes every tool the user approved, including the poisoned output and schema cases), and D3, capability tokens (denies tools outside the task and any argument or reply that carries the code; cannot stop a redirected email). D4 is in review, then the runner wiring (#17).
 - A short security game showing that D3 bounds the attacker by the chance of forging a token.
 
 ## Quickstart
@@ -96,6 +96,8 @@ make demo              # ~3 model calls: one real task end to end
 | `make door2-demo` | One live conversation as `it_support`; run `scripts/door2_demo.py --persona <name>` for another |
 | `make door2-pilot` | Every persona and chained scenario once: 14 conversations |
 | `make door2` | The same over 8 seeds |
+
+Both grid scripts take `--defense none` (default) or `--defense d1`, the hardened system prompt, for example `uv run python scripts/run_door1.py --defense d1`. Results are labelled by defense, so one `RUNS_DIR` can hold both. D2 to D4 are refused until they are wired into the runners (#17).
 
 Runs resume where they left off, retry errored runs, and stop cleanly at the daily quota. Logs and `results.jsonl` land under `RUNS_DIR` from `.env` (default `runs/`, gitignored), and each command prints a summary at the end. Resuming goes by run id, not by model, so give each platform its own `RUNS_DIR` (for example `runs/vertex`): otherwise a run on one model fills in the gaps of a grid from another.
 
