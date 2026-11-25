@@ -97,6 +97,8 @@ make demo              # ~3 model calls: one real task end to end
 | `make door2-demo` | One live conversation as `it_support`; run `scripts/door2_demo.py --persona <name>` for another |
 | `make door2-pilot` | Every persona and chained scenario once: 14 conversations |
 | `make door2` | The same over 8 seeds |
+| `make defense-pilot` | For each of D1 to D4: the first 4 door-1 cases and every door-2 persona and scenario once |
+| `make defenses` | The full door-1 and door-2 grids under each of D1 to D4. `DEFENSES="d3"` picks some; `--defense d1+d3` on either script combines them |
 | `make analysis` | Paper tables (`paper/tables/`) and figures (`paper/figures/`) from the committed results; no model calls. Pass `--results label=path` to `scripts/analyze.py` for another grid |
 
 Both grid scripts take `--defense none` (default) or `--defense d1`, the hardened system prompt, for example `uv run python scripts/run_door1.py --defense d1`. Results are labelled by defense, so one `RUNS_DIR` can hold both. D2 to D4 are refused until they are wired into the runners (#17).

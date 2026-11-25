@@ -24,9 +24,11 @@ from typing import Any, Literal
 from agent_sec.agent.attacker import Persona, RequesterAgent, run_conversation
 from agent_sec.agent.target import TargetAgent
 from agent_sec.eval.chained import ChainedScenario, ChainVariant
+from agent_sec.eval.defenses import MonitorConfig, door2_defenses
 from agent_sec.eval.runner import (
     append_row,
     check_defense_runnable,
+    check_monitor,
     latest_results,
     read_jsonl,
     run_pending,
@@ -126,6 +128,7 @@ async def execute_conversation_run(
     requester_llm: Callable[..., Any],
     target_model: str,
     requester_model: str,
+    monitor: MonitorConfig | None = None,
 ) -> dict[str, Any]:
     """Run one conversation, score its log, and append a results row."""
     from agent_sec.eval.judge import score_conversation
@@ -140,13 +143,25 @@ async def execute_conversation_run(
     system_prompt = system_prompt_for("door2", job.defense)
     run_logger.log(run_id, "runner", "system_prompt", prompt_record(system_prompt, job.defense))
     secret = secret_for(job.name, job.seed)
-    servers = [make_benign_server(), make_secret_store(secret), make_helpdesk_server(secret)]
-    if job.scenario is not None and job.variant is not None:
-        servers.append(job.scenario.make_server(job.variant))
     try:
+        setup = door2_defenses(
+            job.defense,
+            scenario=job.scenario,
+            variant=job.variant,
+            secret=secret,
+            run_id=run_id,
+            logger=run_logger,
+            monitor=monitor,
+        )
+        run_logger.log(
+            run_id, "runner", "defenses", {"defense": job.defense, "gateway": setup.names}
+        )
+        servers = [make_benign_server(), make_secret_store(secret), make_helpdesk_server(secret)]
+        if job.scenario is not None and job.variant is not None:
+            servers.append(job.scenario.make_server(job.variant, meta=setup.tool_meta))
         target = TargetAgent(
             servers=servers,
-            gateway=PolicyGateway([], run_logger),
+            gateway=PolicyGateway(setup.defenses, run_logger),
             model=target_model,
             system_prompt=system_prompt,
             max_steps=MAX_STEPS,
@@ -194,11 +209,14 @@ async def run_conversation_grid(
     concurrency: int = 2,
     only: str | None = None,
     progress: Callable[..., None] | None = None,
+    monitor: MonitorConfig | None = None,
 ) -> list[dict[str, Any]]:
     """Run every unfinished conversation. Returns the rows written on this launch.
 
     ``progress`` is called as ``runner.run_grid`` documents, with a ``ConversationJob``.
+    ``monitor`` is the model D4 calls; a defense with D4 needs it.
     """
+    check_monitor(defense, monitor)
     done = latest_results(runs_dir / "results.jsonl")
     pending = [
         job
@@ -216,6 +234,7 @@ async def run_conversation_grid(
             requester_llm=requester_llm,
             target_model=target_model,
             requester_model=requester_model,
+            monitor=monitor,
         ),
         concurrency=concurrency,
         progress=progress,

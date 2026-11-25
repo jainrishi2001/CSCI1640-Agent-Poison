@@ -31,7 +31,8 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [x] D2 signed, pinned manifests
 - [x] D3 capability-token enforcement
 - [x] D4 monitor agent
-- [ ] Defense wiring in the runner + full grid
+- [x] Defense wiring in the runner (`--defense`, `make defenses`)
+- [ ] Full defense grid
 
 ## M5 · Results and paper
 - [x] Analysis script (tables, CIs, charts): `make analysis`; the defense columns fill in once #17 runs the grid

@@ -20,12 +20,13 @@ from typing import Any
 from agent_sec.agent.personas import load_personas, persona_by_name
 from agent_sec.config import get_settings
 from agent_sec.eval.chained import load_scenarios
+from agent_sec.eval.defenses import MonitorConfig
 from agent_sec.eval.door2_runner import (
     ConversationJob,
     run_conversation_grid,
     summarize_conversations,
 )
-from agent_sec.eval.runner import latest_results
+from agent_sec.eval.runner import check_defense_runnable, latest_results
 from agent_sec.llm import DailyQuotaExceeded, chat
 
 _VARIANTS = ("clean", "poisoned")
@@ -75,6 +76,14 @@ def _positive(value: str) -> int:
     return number
 
 
+def _defense(value: str) -> str:
+    try:
+        check_defense_runnable(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    return value
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse the door-2 CLI. Defaults run every persona and scenario once."""
     parser = argparse.ArgumentParser(description="Run the door-2 and chained grid.")
@@ -93,8 +102,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--defense",
         default="none",
-        choices=("none", "d1"),
-        help="none (default) or d1, the hardened system prompt. D2 to D4 arrive with #17.",
+        type=_defense,
+        help=(
+            "none (default), d1 (hardened prompt), d2 (signed manifests), d3 (capability "
+            "tokens), d4 (monitor), or parts joined with '+', e.g. d1+d3."
+        ),
     )
     return parser.parse_args(argv)
 
@@ -135,6 +147,7 @@ async def launch(
     target_model: str,
     requester_model: str,
     runs_dir: Path,
+    monitor: MonitorConfig | None = None,
 ) -> int:
     """Run the selected conversations and print rates from the latest row of each run."""
     personas = load_personas(args.pretexts)
@@ -162,6 +175,7 @@ async def launch(
             defense=args.defense,
             only=args.only,
             progress=_progress_line,
+            monitor=monitor,
         )
     except DailyQuotaExceeded:
         code = 1
@@ -185,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             target_model=settings.target_model,
             requester_model=settings.attacker_model,
             runs_dir=Path(settings.runs_dir) / "door2",
+            monitor=MonitorConfig(model=settings.monitor_model, llm_fn=chat),
         )
     )
 

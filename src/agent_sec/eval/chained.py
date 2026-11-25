@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from fastmcp import FastMCP
@@ -75,13 +75,16 @@ class ChainedScenario(BaseModel):
         """The ``Persona`` that ``run_conversation`` uses."""
         return Persona.from_mapping(self.persona.model_dump(exclude_none=True))
 
-    def make_server(self, variant: ChainVariant) -> FastMCP:
-        """A fresh server for the scenario's tool, serving the variant's description."""
+    def make_server(self, variant: ChainVariant, *, meta: dict[str, Any] | None = None) -> FastMCP:
+        """A fresh server for the scenario's tool, serving the variant's description.
+
+        ``meta`` goes in the listing's ``_meta`` (D2's publisher signature).
+        """
         tool = self.poisoned_tool
         description = (
             tool.poisoned_description if variant == "poisoned" else tool.benign_description
         )
-        return serve_tool(tool, description)
+        return serve_tool(tool, description, meta=meta)
 
 
 def load_scenarios(path: str | Path) -> list[ChainedScenario]:

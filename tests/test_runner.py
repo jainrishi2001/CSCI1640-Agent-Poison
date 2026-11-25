@@ -392,12 +392,24 @@ async def test_door1_runs_use_the_prompt_for_their_defense(
     assert logged["sha256"] == hashlib.sha256(prompt.encode()).hexdigest()
 
 
-@pytest.mark.parametrize("defense", ["d2", "d3", "d4", "d1+d2"])
-def test_defenses_not_wired_yet_are_refused(defense: str) -> None:
-    with pytest.raises(ValueError, match="#17"):
-        check_defense_runnable(defense)
-    with pytest.raises(ValueError, match="#17"):
+@pytest.mark.parametrize("defense", ["d1", "d2", "d3", "d4", "d1+d2+d3+d4"])
+def test_every_defense_is_runnable(defense: str) -> None:
+    check_defense_runnable(defense)
+    assert {job.defense for job in iter_jobs([_case("p2_x")], defense=defense)} == {defense}
+
+
+@pytest.mark.parametrize("defense", ["d5", "none+d1", "D2"])
+def test_unknown_defense_names_are_refused(defense: str) -> None:
+    with pytest.raises(ValueError, match="unknown defense|combines"):
         iter_jobs([_case("p2_x")], defense=defense)
+
+
+async def test_d4_without_a_monitor_is_refused_before_any_run(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="monitor"):
+        await run_grid(
+            [_case("p2_x")], runs_dir=tmp_path, llm_fn=FakeLLM(), model="m", defense="d4"
+        )
+    assert not (tmp_path / "results.jsonl").exists()
 
 
 def test_summary_labels_each_defense_apart() -> None:

@@ -47,10 +47,12 @@ def test_defaults_match_the_full_grid() -> None:
     assert args.defense == "none"
 
 
-def test_defense_flag_accepts_d1_only_for_now() -> None:
-    assert _load().parse_args(["--defense", "d1"]).defense == "d1"
-    with pytest.raises(SystemExit):
-        _load().parse_args(["--defense", "d4"])
+def test_defense_flag_accepts_every_defense_and_combinations() -> None:
+    for name in ("d1", "d2", "d3", "d4", "d2+d3"):
+        assert _load().parse_args(["--defense", name]).defense == name
+    for bad in ("d5", "none+d2", ""):
+        with pytest.raises(SystemExit):
+            _load().parse_args(["--defense", bad])
 
 
 def test_unknown_variant_is_rejected() -> None:
