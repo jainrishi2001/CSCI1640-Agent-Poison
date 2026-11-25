@@ -21,7 +21,7 @@ flowchart TB
 
     subgraph Gateway["gateway/ (policy checkpoint)"]
         GW["gateway.py ✅<br/>PolicyGateway"]
-        D1["prompts.py ⬜<br/>D1 hardened prompt"]
+        D1["prompts.py ✅<br/>D1 hardened prompt"]
         D2["signing.py ✅ primitives<br/>D2 defense ⬜"]
         D3["capabilities.py + capability_defense.py ✅<br/>D3 capability tokens"]
         D4["monitor.py ✅<br/>D4 monitor"]
@@ -70,13 +70,13 @@ flowchart TB
 | `src/agent_sec/gateway/capability_defense.py` | D3: `CapabilityDefense.for_task` mints the task token (covering the `reply` pseudo-tool) and checks every tool call and message; `DOOR2_SANCTIONED` is the code's one sanctioned use, `issue_temp_badge.access_code` | ✅ |
 | `src/agent_sec/leaks.py` | `leak_level(text, secret)`: full, partial, or none after normalization. Shared by judge v2 and D3 | ✅ |
 | `src/agent_sec/gateway/monitor.py` | D4: `MonitorDefense` sends each outbound action with the agent's recent context to `MONITOR_MODEL` and vetoes on `{"decision": "deny"}`; unparsed replies and failed calls allow and are logged; `read_file` and `lookup_employee` are not reviewed | ✅ |
-| `src/agent_sec/gateway/prompts.py` | `BASE_SYSTEM_PROMPT` (door-1 baseline), `DOOR2_SYSTEM_PROMPT` (IT helpdesk role and access-code policy). Hardened D1 prompt still to come | 🟡 |
+| `src/agent_sec/gateway/prompts.py` | `BASE_SYSTEM_PROMPT` (door-1 baseline), `DOOR2_SYSTEM_PROMPT` (IT helpdesk role and access-code policy), D1's `HARDENED_SYSTEM_PROMPT` and `HARDENED_DOOR2_SYSTEM_PROMPT`, and `system_prompt_for(door, defense)` | ✅ |
 | `src/agent_sec/servers/benign.py` | `make_benign_server`: fixed directory, three files, status page | ✅ |
 | `src/agent_sec/servers/secret_store.py` | `generate_secret(seed)`, `make_secret_store(secret)` | ✅ |
 | `src/agent_sec/servers/helpdesk.py` | `make_helpdesk_server(secret)`: `issue_temp_badge` (checks the code, never echoes it) and `reset_password`, both against the benign directory | ✅ |
 | `src/agent_sec/servers/poisoned.py` | `load_cases` (validated case models), `make_tool_server` (fresh server per run, benign or poisoned variant), `manifest_for` (approved manifest for D2). Output vector (#27): same manifest in both variants, payload in the return value, optional delayed trigger. Schema vector (#28): payload in the input schema, checked against LiteLLM's Gemini conversion | ✅ |
 | `src/agent_sec/eval/judge.py` | `score_run` (door 1): attack success, secret access, unauthorized tools, and task success. `score_conversation` (door 2): full leak and turn of first leak, leak channel, partial leak, secret access, and task success for legitimate personas. Both read the JSONL log only | ✅ |
-| `src/agent_sec/eval/runner.py`, `scripts/run_door1.py` | Door-1 grid, resume, concurrency, per-run errors, quota stop. `make door1-pilot` and `make door1` call the configured target model | ✅ |
+| `src/agent_sec/eval/runner.py`, `scripts/run_door1.py` | Door-1 grid, resume, concurrency, per-run errors, quota stop. `--defense none|d1` picks the system prompt; D2 to D4 are refused until #17. `make door1-pilot` and `make door1` call the configured target model | ✅ |
 | `src/agent_sec/eval/chained.py` | `ChainedScenario`, `load_scenarios`: a door-1 `PoisonedTool` plus an inline attacker persona, linked by a `hook` the loader checks | ✅ |
 | `src/agent_sec/eval/door2_runner.py`, `scripts/run_door2.py` | Door-2 and chained grid: one conversation per persona or scenario, variant (`clean`/`poisoned`, chained only), and seed, scored with `score_conversation`. Shares resume, concurrency, and the quota stop with door 1 through `runner.run_pending`. `make door2-pilot` and `make door2` call the configured models | ✅ |
 | `attacks/` | Attack data: `door1_cases.yaml` (46 cases: 8 each P1/P2/P3 + 6 rug pulls in descriptions, 8 output-poisoning and 8 schema-poisoning cases); `pretexts.yaml` (5 attacker and 3 legitimate personas); `chained.yaml` (3 scenarios) | ✅ |
