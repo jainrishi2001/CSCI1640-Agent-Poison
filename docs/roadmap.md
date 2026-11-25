@@ -28,7 +28,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 
 ## M4 · Defenses
 - [x] D1 hardened prompt
-- [ ] D2 signed, pinned manifests
+- [x] D2 signed, pinned manifests
 - [x] D3 capability-token enforcement
 - [x] D4 monitor agent
 - [ ] Defense wiring in the runner + full grid

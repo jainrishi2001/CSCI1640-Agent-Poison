@@ -75,7 +75,7 @@ class TargetAgent:
         async with AsyncExitStack() as stack:
             clients = await self._connect(stack)
             tools, router = await self._catalog(clients)
-            visible = self.gateway.filter_tools(tools)
+            visible = self.gateway.filter_tools(tools, run_id=run_id)
             visible_names = {_tool_name(tool) for tool in visible}
             router = {name: client for name, client in router.items() if name in visible_names}
             openai_tools = [_openai_tool(tool) for tool in visible]

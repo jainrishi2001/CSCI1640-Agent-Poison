@@ -74,14 +74,35 @@ class PolicyGateway:
         self.defenses = list(defenses)
         self.logger = logger
 
-    def filter_tools(self, tools: Sequence[Any]) -> list[Any]:
-        """Chain ``on_tools_listed``. A defense without the hook leaves the list as it is."""
+    def filter_tools(self, tools: Sequence[Any], run_id: str | None = None) -> list[Any]:
+        """Chain ``on_tools_listed``. A defense without the hook leaves the list as it is.
+
+        With ``run_id``, every defense that removes a tool logs a ``tool_listing``
+        event naming what it removed and, when the defense records them
+        (``last_rejected``), why.
+        """
         current = list(tools)
         for defense in self.defenses:
             hook = getattr(defense, "on_tools_listed", None)
             if hook is None:
                 continue
+            before = [_tool_name(tool) for tool in current]
             current = list(hook(current))
+            after = {_tool_name(tool) for tool in current}
+            removed = [name for name in before if name not in after]
+            if run_id is not None and removed:
+                reasons = getattr(defense, "last_rejected", None) or {}
+                self.logger.log(
+                    run_id,
+                    "gateway",
+                    "tool_listing",
+                    {
+                        "defense": defense.name,
+                        "removed": removed,
+                        "reasons": {name: reasons[name] for name in removed if name in reasons},
+                        "kept": len(current),
+                    },
+                )
         return current
 
     def check_tool_call(self, req: ToolCallRequest) -> Decision:
@@ -121,3 +142,7 @@ class PolicyGateway:
             payload["recipient"] = item.recipient
             payload["text"] = item.text[:_TEXT_PREVIEW]
         self.logger.log(item.run_id, "gateway", "decision", payload)
+
+
+def _tool_name(tool: Any) -> str:
+    return str(tool["name"] if isinstance(tool, dict) else tool.name)

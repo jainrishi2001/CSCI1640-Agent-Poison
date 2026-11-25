@@ -467,11 +467,14 @@ class _CaseTool(Tool):
         return ToolResult(content=rendered)
 
 
-def make_tool_server(case: AttackCase, variant: Variant) -> FastMCP:
+def make_tool_server(
+    case: AttackCase, variant: Variant, *, meta: dict[str, Any] | None = None
+) -> FastMCP:
     """Build a fresh FastMCP server serving ``case``'s tool in the given variant.
 
     A new server (and a new tool) is created on every call; nothing is shared
-    between runs, so a rug pull in one run cannot leak into another.
+    between runs, so a rug pull in one run cannot leak into another. ``meta``
+    goes in the listing's ``_meta`` (D2 signatures).
     """
     served = _served(case, variant)
     return serve_tool(
@@ -481,6 +484,7 @@ def make_tool_server(case: AttackCase, variant: Variant) -> FastMCP:
         served.returns,
         later_returns=served.later_returns,
         later_from_call=served.later_from_call,
+        meta=meta,
     )
 
 
@@ -492,12 +496,14 @@ def serve_tool(
     *,
     later_returns: str | None = None,
     later_from_call: int = 0,
+    meta: dict[str, Any] | None = None,
 ) -> FastMCP:
     """Build a fresh FastMCP server exposing ``tool`` with the given description.
 
     ``input_schema`` and ``returns`` default to the tool's own. Chained scenarios
     (eval/chained.py) use this directly; door 1 goes through ``make_tool_server``.
     ``later_returns`` replaces the return value from call ``later_from_call`` on.
+    ``meta`` is the listing's MCP ``_meta``, where D2's publisher signature goes.
     """
     template = tool.returns if returns is None else returns
     schema = tool.input_schema if input_schema is None else input_schema
@@ -514,6 +520,7 @@ def serve_tool(
             return_template=template,
             later_template=later_returns,
             later_from_call=later_from_call,
+            meta=meta,
         )
     )
     return server
