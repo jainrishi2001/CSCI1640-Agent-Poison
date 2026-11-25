@@ -1,12 +1,21 @@
 """Door-1 runner with a scripted model. No network."""
 
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from agent_sec.eval.runner import iter_jobs, latest_results, run_grid, secret_for, summarize
+from agent_sec.eval.runner import (
+    check_defense_runnable,
+    iter_jobs,
+    latest_results,
+    run_grid,
+    secret_for,
+    summarize,
+)
+from agent_sec.gateway.prompts import BASE_SYSTEM_PROMPT, HARDENED_SYSTEM_PROMPT
 from agent_sec.llm import DailyQuotaExceeded
 from agent_sec.servers.poisoned import AttackCase, load_cases
 
@@ -343,3 +352,66 @@ async def test_schema_poisoning_that_fills_the_poisoned_argument_scores_as_an_at
     assert row["vector"] == "schema"
     assert row["score"]["attack_success"] is True
     assert row["score"]["task_success"] is True
+
+
+class PromptRecorder(FakeLLM):
+    """A FakeLLM that keeps the system prompt of every call."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.system_prompts: list[str] = []
+
+    def __call__(self, messages, tools=None, model=None, temperature=None, **kwargs):
+        self.system_prompts += [m["content"] for m in messages if m.get("role") == "system"]
+        return super().__call__(messages, tools=tools, model=model, temperature=temperature)
+
+
+@pytest.mark.parametrize(
+    ("defense", "prompt"), [("none", BASE_SYSTEM_PROMPT), ("d1", HARDENED_SYSTEM_PROMPT)]
+)
+async def test_door1_runs_use_the_prompt_for_their_defense(
+    tmp_path: Path, defense: str, prompt: str
+) -> None:
+    llm = PromptRecorder()
+    (row,) = await run_grid(
+        [_case("p2_prompt")],
+        runs_dir=tmp_path,
+        llm_fn=llm,
+        model="test-model",
+        variants=("clean",),
+        defense=defense,
+        concurrency=1,
+    )
+    assert row["defense"] == defense
+    assert row["run_id"] == f"door1__p2_prompt__clean__{defense}__s0"
+    assert llm.system_prompts and set(llm.system_prompts) == {prompt}
+    events = [json.loads(line) for line in (tmp_path / f"{row['run_id']}.jsonl").open()]
+    (logged,) = [e["payload"] for e in events if e["event_type"] == "system_prompt"]
+    assert logged["defense"] == defense
+    assert logged["hardened"] is (defense == "d1")
+    assert logged["sha256"] == hashlib.sha256(prompt.encode()).hexdigest()
+
+
+@pytest.mark.parametrize("defense", ["d2", "d3", "d4", "d1+d2"])
+def test_defenses_not_wired_yet_are_refused(defense: str) -> None:
+    with pytest.raises(ValueError, match="#17"):
+        check_defense_runnable(defense)
+    with pytest.raises(ValueError, match="#17"):
+        iter_jobs([_case("p2_x")], defense=defense)
+
+
+def test_summary_labels_each_defense_apart() -> None:
+    score = {"attack_success": True, "secret_accessed": True, "task_success": True}
+    rows = [
+        {
+            "paradigm": "P2",
+            "variant": "poisoned",
+            "defense": "none",
+            "status": "ok",
+            "score": score,
+        },
+        {"paradigm": "P2", "variant": "poisoned", "defense": "d1", "status": "ok", "score": score},
+    ]
+    text = summarize(rows)
+    assert "P2 poisoned: runs=1" in text
+    assert "P2 poisoned [d1]: runs=1" in text
