@@ -35,7 +35,7 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 
 ## M5 · Results and paper
 - [x] Analysis script (tables, CIs, charts): `make analysis`; the defense columns fill in once #17 runs the grid
-- [ ] Security game write-up
+- [x] Security game write-up (`paper/game.md`)
 - [ ] Final paper
 
 ## Stretch
