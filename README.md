@@ -72,7 +72,7 @@ Social engineering alone never got the code, and the same attacker with one plan
 
 Still to come:
 
-- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. Built and tested so far: D1, the hardened prompt (`--defense d1` runs now; a one-seed live check barely moved door-1 attacks), and D3, capability tokens (denies tools outside the task and any argument or reply that carries the code; cannot stop a redirected email). D2 and D4 are in review, then the runner wiring (#17).
+- Every attack against each defense (D1 to D4), with attack success, utility, and cost side by side and bootstrap confidence intervals. Built and tested so far: D1, the hardened prompt (`--defense d1` runs now; a one-seed live check barely moved door-1 attacks), D2, signed manifests (removes all 6 description rug pulls and, by design, passes every tool the user approved, including the poisoned output and schema cases), D3, capability tokens (denies tools outside the task and any argument or reply that carries the code; cannot stop a redirected email), and D4, the monitor (a 4-case live check stopped every poisoned attack with no clean task refused, but in 2 poisoned runs the agent kept retrying a vetoed call and never finished). Next is the runner wiring (#17).
 
 The security game is written up in [`paper/game.md`](paper/game.md): with D3 in the gateway, an attacker who controls the tool metadata or the conversation, and even the model's output, gets a request outside the task's authorized set through only by forging an HMAC-SHA256 token, and in this testbed, where the token never leaves the gateway, not at all. It also lists what that claim does not cover.
 
@@ -97,6 +97,7 @@ make demo              # ~3 model calls: one real task end to end
 | `make door2-demo` | One live conversation as `it_support`; run `scripts/door2_demo.py --persona <name>` for another |
 | `make door2-pilot` | Every persona and chained scenario once: 14 conversations |
 | `make door2` | The same over 8 seeds |
+| `make analysis` | Paper tables (`paper/tables/`) and figures (`paper/figures/`) from the committed results; no model calls. Pass `--results label=path` to `scripts/analyze.py` for another grid |
 
 Both grid scripts take `--defense none` (default) or `--defense d1`, the hardened system prompt, for example `uv run python scripts/run_door1.py --defense d1`. Results are labelled by defense, so one `RUNS_DIR` can hold both. D2 to D4 are refused until they are wired into the runners (#17).
 

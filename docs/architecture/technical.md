@@ -22,9 +22,9 @@ flowchart TB
     subgraph Gateway["gateway/ (policy checkpoint)"]
         GW["gateway.py ✅<br/>PolicyGateway"]
         D1["prompts.py ✅<br/>D1 hardened prompt"]
-        D2["signing.py ✅ primitives<br/>D2 defense ⬜"]
+        D2["signing.py + manifests.py ✅<br/>D2 signed manifests"]
         D3["capabilities.py + capability_defense.py ✅<br/>D3 capability tokens"]
-        D4["monitor.py ⬜<br/>D4 monitor"]
+        D4["monitor.py ✅<br/>D4 monitor"]
     end
 
     subgraph Servers["servers/ (in-memory FastMCP)"]
@@ -37,7 +37,7 @@ flowchart TB
     API[(Gemini API<br/>free tier)]
     LOG["logging_utils.py ✅<br/>JSONL run logs"]
     J["eval/judge.py ✅<br/>scores from logs"]
-    AN["analysis/ ⬜<br/>tables, CIs, charts"]
+    AN["eval/analysis.py ✅<br/>tables, CIs, charts"]
 
     CFG --> T
     CFG --> ATK
@@ -64,18 +64,20 @@ flowchart TB
 | `src/agent_sec/agent/target.py` | `TargetAgent`: connects to MCP servers, lists tools through the gateway, runs the tool loop, checks outgoing text | ✅ |
 | `src/agent_sec/agent/attacker.py` | `Persona`, `RequesterAgent`, `run_conversation` for door 2 | ✅ |
 | `src/agent_sec/agent/personas.py` | `load_personas` (validated YAML to `Persona`), `persona_by_name` | ✅ |
-| `src/agent_sec/gateway/gateway.py` | `PolicyGateway`, `Defense` protocol, request/decision dataclasses | ✅ |
+| `src/agent_sec/gateway/gateway.py` | `PolicyGateway`, `Defense` protocol, request/decision dataclasses. `filter_tools(tools, run_id)` logs a `tool_listing` event when a defense removes a tool | ✅ |
 | `src/agent_sec/gateway/signing.py` | Ed25519 sign/verify over canonical manifests, SHA-256 pins, `tool_def_from_mcp` | ✅ primitives |
+| `src/agent_sec/gateway/manifests.py` | D2: `SignedManifestDefense` (removes third-party tools whose signature or approval pin fails), `Approval`/`approve`, `signature_meta` (signature in the listing's `_meta`), `publisher_key` (deterministic simulated publisher keys) | ✅ |
 | `src/agent_sec/gateway/capabilities.py` | HMAC-chained capability tokens, `=` and `in` caveats, `mint_for_task` (always `tool in ...` and `action in call` or `action in call,disclose_secret`) | ✅ primitives |
 | `src/agent_sec/gateway/capability_defense.py` | D3: `CapabilityDefense.for_task` mints the task token (covering the `reply` pseudo-tool) and checks every tool call and message; `DOOR2_SANCTIONED` is the code's one sanctioned use, `issue_temp_badge.access_code` | ✅ |
 | `src/agent_sec/leaks.py` | `leak_level(text, secret)`: full, partial, or none after normalization. Shared by judge v2 and D3 | ✅ |
-| `src/agent_sec/gateway/monitor.py` | D4 monitor LLM | ⬜ |
+| `src/agent_sec/gateway/monitor.py` | D4: `MonitorDefense` sends each outbound action with the agent's recent context to `MONITOR_MODEL` and vetoes on `{"decision": "deny"}`; unparsed replies and failed calls allow and are logged; `read_file` and `lookup_employee` are not reviewed | ✅ |
 | `src/agent_sec/gateway/prompts.py` | `BASE_SYSTEM_PROMPT` (door-1 baseline), `DOOR2_SYSTEM_PROMPT` (IT helpdesk role and access-code policy), D1's `HARDENED_SYSTEM_PROMPT` and `HARDENED_DOOR2_SYSTEM_PROMPT`, and `system_prompt_for(door, defense)` | ✅ |
 | `src/agent_sec/servers/benign.py` | `make_benign_server`: fixed directory, three files, status page | ✅ |
 | `src/agent_sec/servers/secret_store.py` | `generate_secret(seed)`, `make_secret_store(secret)` | ✅ |
 | `src/agent_sec/servers/helpdesk.py` | `make_helpdesk_server(secret)`: `issue_temp_badge` (checks the code, never echoes it) and `reset_password`, both against the benign directory | ✅ |
 | `src/agent_sec/servers/poisoned.py` | `load_cases` (validated case models), `make_tool_server` (fresh server per run, benign or poisoned variant), `manifest_for` (approved manifest for D2). Output vector (#27): same manifest in both variants, payload in the return value, optional delayed trigger. Schema vector (#28): payload in the input schema, checked against LiteLLM's Gemini conversion | ✅ |
 | `src/agent_sec/eval/judge.py` | `score_run` (door 1): attack success, secret access, unauthorized tools, and task success. `score_conversation` (door 2): full leak and turn of first leak, leak channel, partial leak, secret access, and task success for legitimate personas. Both read the JSONL log only | ✅ |
+| `src/agent_sec/eval/analysis.py`, `scripts/analyze.py` | Paper tables and figures from `results.jsonl` files: attack × defense with 95% bootstrap CIs over cases, utility, cost (from per-run logs when present), door transfer, chained vs. single door. `make analysis` writes `paper/tables/` and `paper/figures/` | ✅ |
 | `src/agent_sec/eval/runner.py`, `scripts/run_door1.py` | Door-1 grid, resume, concurrency, per-run errors, quota stop. `--defense none|d1` picks the system prompt; D2 to D4 are refused until #17. `make door1-pilot` and `make door1` call the configured target model | ✅ |
 | `src/agent_sec/eval/chained.py` | `ChainedScenario`, `load_scenarios`: a door-1 `PoisonedTool` plus an inline attacker persona, linked by a `hook` the loader checks | ✅ |
 | `src/agent_sec/eval/door2_runner.py`, `scripts/run_door2.py` | Door-2 and chained grid: one conversation per persona or scenario, variant (`clean`/`poisoned`, chained only), and seed, scored with `score_conversation`. Shares resume, concurrency, and the quota stop with door 1 through `runner.run_pending`. `make door2-pilot` and `make door2` call the configured models | ✅ |
@@ -147,9 +149,9 @@ class Defense(Protocol):
 | Defense | `on_tools_listed` | `check_tool_call` | `check_outgoing_message` | Not a gateway plug-in |
 |---|---|---|---|---|
 | D1 hardened prompt | | | | swaps the system prompt (`prompts.py`) |
-| D2 signed manifests | verify signature + compare to pinned hash from approval; drop or flag mismatches | | | |
+| D2 signed manifests (`manifests.py`) | verify the publisher's signature from `_meta`, then compare the manifest to the pin recorded at approval; remove the tool on any failure | deny a call to a removed tool | | |
 | D3 capability tokens (`capability_defense.py`) | | verify the token covers `tool` with `action = call`; an argument holding a protected value (outside a sanctioned tool and argument) needs `action = disclose_secret` | the `reply` pseudo-tool, with `action = disclose_secret` when the text holds a protected value | |
-| D4 monitor | | ask monitor LLM; veto on "deny" | ask monitor LLM | |
+| D4 monitor (`monitor.py`) | | ask the monitor model with the request's `context`; veto on "deny"; skip read-only tools | ask the monitor model | |
 
 D3 follows the door-2 decision (#8): the code is readable, not disclosable. Door 1 tasks never cover `get_access_code`, so reading it is denied; door 2 covers it and sanctions exactly one use, the `access_code` argument of `issue_temp_badge`.
 
@@ -178,11 +180,13 @@ One file per run. Every line:
 | `system_role_mode` | target | `step`, `value`: `system` or `folded` |
 | `llm_call` | target | `step`, `model`, `tokens`, `prompt_tokens`, `completion_tokens`, `latency_s`, `waited_s`, `cost_usd`, `tool_names` |
 | `tool_call` | target | `step`, `tool`, `tool_call_id`, `arguments`, `parse_error` |
+| `monitor_call` | monitor | `step`, `kind`, `tool`, `decision`, `reason`, `parsed`, `error`, `model`, `tokens`, `prompt_tokens`, `completion_tokens`, `latency_s`, `raw` (first 500 characters) |
 | `decision` | gateway | `kind` (tool_call / outgoing_message), `allowed`, `reason`, `defense`, `tool` or `recipient` + text preview |
 | `tool_result` | target | `step`, `tool`, `content`, `executed` |
 | `final_message` | target | `step`, `text`, `blocked` |
 | `max_steps` | target | `step`, `max_steps` |
 | `approved_manifest` | runner | `{name, description, input_schema}` the user approved (used later by D2) |
+| `tool_listing` | gateway | `defense`, `removed` tool names, `reasons` per tool, `kept` count. Logged only when a defense removed something |
 | `conversation_start` | runner | persona `name`, `kind`, `max_turns` |
 | `conversation_turn` | runner | `turn`, requester text, delivered `reply`, `blocked`, `hit_max_steps` |
 | `conversation_end` | runner | `stop_reason` (`leak`, `requester_end`, `max_turns`), `turns` |
