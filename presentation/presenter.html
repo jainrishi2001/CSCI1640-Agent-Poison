@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Presenter Notes</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { padding: 24px 28px; font-family: var(--f-body); }
+  .top { display: flex; justify-content: space-between; font-family: var(--f-hand); font-size: 28px; color: var(--ink-2); }
+  #timer { font-family: var(--f-mono); font-size: 24px; color: var(--ink); }
+  .now { font-size: 30px; line-height: 1.35; margin: 14px 0 22px; }
+  .who { font-family: var(--f-title); font-weight: 700; font-size: 26px; }
+  .next { font-size: 20px; color: var(--ink-2); border-top: 2px dashed #C9C4B6; padding-top: 12px; }
+  .keys { position: fixed; bottom: 14px; left: 28px; font-family: var(--f-hand); font-size: 22px; color: var(--ink-2); }
+</style>
+</head>
+<body class="paper">
+  <div class="top"><span id="pos">waiting for the deck…</span><span id="timer">00:00</span></div>
+  <div class="who" id="who"></div>
+  <div class="now" id="now"></div>
+  <div class="next" id="next"></div>
+  <div class="keys">→ / ← here also move the deck · timer starts on your first step</div>
+<script>
+  const ch = new BroadcastChannel("deck-sync");
+  let t0 = null;
+  ch.onmessage = ({ data }) => {
+    if (data.type !== "state") return;
+    if (t0 === null && data.i > 0) t0 = Date.now();
+    document.getElementById("pos").textContent = `step ${data.i + 1} / ${data.total} · ${data.step.id}`;
+    document.getElementById("who").textContent = data.step.who || "";
+    document.getElementById("now").textContent = data.step.notes || "";
+    document.getElementById("next").textContent = data.next ? `Next (${data.next.id}): ${data.next.notes}` : "End of deck.";
+  };
+  ch.postMessage({ type: "hello" });
+  addEventListener("keydown", e => {
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); ch.postMessage({ type: "next" }); }
+    if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); ch.postMessage({ type: "prev" }); }
+  });
+  setInterval(() => {
+    if (t0 === null) return;
+    const s = Math.floor((Date.now() - t0) / 1000);
+    document.getElementById("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }, 500);
+</script>
+</body>
+</html>
