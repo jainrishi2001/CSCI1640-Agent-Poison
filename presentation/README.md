@@ -18,6 +18,7 @@ Then open http://localhost:8640. Open it through the server: loading the file di
 | Scroll, → ↓, Space, Page Down | next beat |
 | ← ↑, Page Up | previous beat |
 | `N` | speaker note for the current beat |
+| `T` | definitions of the technical terms on the current slide; `T` again hides them |
 | `P` | presenter window with notes and a timer, kept in sync |
 | `F` | fullscreen |
 | Home / End | jump to the start or end |
@@ -32,6 +33,7 @@ The URL hash keeps your place, so a refresh lands on the same beat.
 | `js/steps.js` | the talk, one entry per beat, with speaker notes. Reorder the talk here. |
 | `js/scenes.js` | markup for the opening and chapter 1 |
 | `js/scenes2.js` | markup for chapters 2–8 |
+| `js/glossary.js` | term definitions for `T`, and which terms each scene shows |
 | `js/engine.js` | the step engine |
 | `js/map.js` | the campus map and camera |
 | `js/characters.js` | the cast |

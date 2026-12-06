@@ -87,7 +87,14 @@
   }
 
   // ---- HUD ----
-  let notesOn = false;
+  let notesOn = false, termsOn = new URLSearchParams(location.search).has("terms");
+  function renderTerms(s) {
+    const t = document.getElementById("terms"), list = termsFor(s);
+    t.className = (termsOn ? "show " : "") + (list.length > 12 ? "c3" : list.length > 5 ? "c2" : "c1");
+    t.innerHTML = `<div class="hd">Terms on this slide <span>T to hide</span></div>` + (list.length
+      ? `<div class="cols">${list.map(([w, d]) => `<div class="term"><b>${w}</b>${d}</div>`).join("")}</div>`
+      : `<div class="none">No new terms here.</div>`);
+  }
   function hud(i) {
     const s = STEPS[i];
     document.getElementById("counter").textContent = `${i + 1} / ${STEPS.length}`;
@@ -100,8 +107,9 @@
     const n = document.getElementById("notes");
     n.innerHTML = `<div class="who">${s.id} · ${s.who || ""}</div>${s.notes || ""}`;
     n.classList.toggle("show", notesOn);
+    renderTerms(s);
     history.replaceState(null, "", "#" + (i + 1));
-    if (chan) chan.postMessage({ type: "state", i, total: STEPS.length, step: s, next: STEPS[i + 1] || null });
+    if (chan) chan.postMessage({ type: "state", i, total: STEPS.length, step: s, next: STEPS[i + 1] || null, terms: termsFor(s) });
   }
 
   // ---- Navigation ----
@@ -154,6 +162,7 @@
     else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); prev(); }
     else if (k === "Home") go(0, { instant: true });
     else if (k === "End") go(STEPS.length - 1, { instant: true });
+    else if (k === "t" || k === "T") { termsOn = !termsOn; renderTerms(STEPS[cur]); }
     else if (k === "n" || k === "N") { notesOn = !notesOn; document.getElementById("notes").classList.toggle("show", notesOn); }
     else if (k === "p" || k === "P") window.open("presenter.html", "presenter", "width=760,height=560");
     else if (k === "f" || k === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
