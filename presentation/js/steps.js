@@ -53,6 +53,14 @@ window.STEPS = [
     notes: "Real model, Gemma 4 26B on Vertex at temperature 0. Fake company. A judge scores each run from its log alone." },
   { id: "2.5", scene: "cit", beat: 5, chapter: "cit", camera: "cit", map: "dim", mascot: "calm", who: "Saket",
     notes: "In total, 1,020 runs: 460 door-1 runs and 560 conversations, across no defense and four defenses." },
+  { id: "2.6", scene: "arch", beat: 1, chapter: "cit", camera: "cit", map: "dim", mascot: "calm", who: "Saket",
+    notes: "Under the hood. The target is Gemma 4 26B through LiteLLM, temperature 0, up to 8 model calls a turn. Its tools are FastMCP servers running in memory. Every call and every reply goes through the gateway; a denied call comes back to the model as DENIED." },
+  { id: "2.7", scene: "arch", beat: 2, chapter: "cit", camera: "cit", map: "dim", mascot: "sweat", who: "Saket",
+    notes: "Two ways in. Door 1 rides in on the third-party tool: its description, its output, or its schema. Door 2 is a second model, Flash-Lite, playing a persona for up to six turns." },
+  { id: "2.8", scene: "arch", beat: 3, chapter: "cit", camera: "cit", map: "dim", mascot: "calm", who: "Saket",
+    notes: "The defenses. D1 is just a prompt. D2 signs and pins the tool manifest. D3 is an HMAC token chain checked in code. D4 is a second model with a veto. The gateway runs them in order; first deny wins." },
+  { id: "2.9", scene: "arch", beat: 4, chapter: "cit", camera: "cit", map: "dim", mascot: "calm", who: "Saket",
+    notes: "Every event goes to a JSONL log, and the judge scores only from that log, so the agent can't argue with it. Then tables with bootstrap intervals. Now, door one." },
 
   // ---------- 3. Sci Li: door 1 (Saket) ----------
   { id: "3.1", scene: "scili", beat: 1, chapter: "door1", camera: "scili", map: "dim", mascot: "calm", who: "Saket",

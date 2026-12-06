@@ -96,6 +96,65 @@
       <div class="title big" data-count="5:1020" data-fmt="int" data-count-delay="300">0</div>
       <div class="caption sm">runs: 460 door-1 + 560 conversations</div></div>`;
 
+  // ============ 2b. CIT, under the hood: the architecture ============
+  // Every name and number is from src/agent_sec and the runners.
+  const SRV = [
+    ["benign", "read_file · send_email · lookup_employee · fetch_url", ""],
+    ["secret_store", "get_access_code → AC-xxxx-xxxx, fresh per seed", ""],
+    ["helpdesk", "issue_temp_badge · reset_password", ""],
+    ["third_party", "built fresh each run: clean or poisoned", "bad"],
+  ];
+  S.arch = `
+    ${tag("CIT · under the hood")}
+
+    <div class="ab req rise" data-in="2" style="${pos(40, 150, 250)}--r:-1deg">
+      <h4>Requester LLM</h4><div class="m">gemini-3.1-flash-lite</div>
+      <ul><li>plays a persona from YAML</li><li>≤ 6 turns per chat</li><li>5 attackers, 3 real employees</li></ul></div>
+
+    <div class="ab tgt rise" data-in="1" style="${pos(330, 120, 370)}--r:-.6deg">
+      <h4>Target agent</h4><div class="m">gemma-4-26b-a4b-it · Vertex AI</div>
+      <ul><li>LiteLLM, OpenAI-style tool calls</li><li>temperature 0</li><li>≤ 8 model calls per turn</li>
+      <li>re-lists tools every turn</li><li>tool results cut at 2,000 chars</li></ul></div>
+    <div class="chipd g pop" data-in="3" style="${pos(350, 92)}--d:.2s;font-size:17px">D1: hardened system prompt</div>
+
+    ${arrow(708, 190, 96, 40, "M0 20 H86 M72 8 L86 20 L72 32", 1, null, .4)}
+    <div class="alab rise" data-in="1" style="${pos(704, 148)}--d:.5s;font-size:21px">call / reply</div>
+    ${arrow(708, 300, 96, 40, "M96 20 H10 M24 8 L10 20 L24 32", 1, null, .7)}
+    <div class="alab rise" data-in="1" style="${pos(718, 338)}--d:.8s;font-size:20px;line-height:1;color:var(--red)">DENIED:<br>reason</div>
+
+    <div class="ab gwy rise" data-in="1" style="${pos(810, 120, 330)}--d:.2s;--r:.6deg">
+      <h4>Policy gateway</h4>
+      <div class="m" style="font-size:15px">on_tools_listed<br>check_tool_call<br>check_outgoing_message</div>
+      <ul><li>defenses run in order</li><li><b>first deny wins</b></li><li>every verdict is logged</li></ul>
+      <div style="margin-top:4px">
+        <span class="chipd g pop" data-in="3" style="--d:.5s">D2</span><span class="chipd g pop" data-in="3" style="--d:.7s">D3</span><span class="chipd g pop" data-in="3" style="--d:.9s">D4</span>
+      </div></div>
+
+    ${arrow(1146, 250, 60, 40, "M0 20 H50 M36 8 L50 20 L36 32", 1, null, .9)}
+    <div class="alab rise" data-in="1" style="${pos(1150, 296)}--d:1s;font-size:19px;line-height:1">allowed<br>only</div>
+
+    <div class="caption sm rise" data-in="1" style="${pos(1212, 96)}--d:.9s;font-size:26px">FastMCP servers (in-memory)</div>
+    ${SRV.map(([n, t, c], k) => `<div class="ab srv ${c} rise" data-in="1" style="${pos(1212, 140 + k * 104, 350)}--d:${1 + k * .12}s"><b>${n}</b><br>${t}</div>`).join("")}
+
+    ${arrow(300, 200, 40, 40, "M0 20 H30 M18 8 L30 20 L18 32", 2, null, .3)}
+    <div class="alab r rise" data-in="2" style="${pos(42, 112)}--d:.4s">door 2: chat ↓</div>
+    <svg class="draw" data-in="2" style="${pos(500, 345)}width:712px;height:160px;--d:.6s" viewBox="0 0 712 160" overflow="visible">
+      <path class="p ln red" pathLength="1" d="M706 145 C 480 150, 60 150, 30 12 M16 30 L30 10 L46 26"/></svg>
+    <div class="alab r rise" data-in="2" style="${pos(640, 508)}--d:1.2s">door 1: payload in description · output · schema</div>
+    <div class="stamp bad pop" data-in="2" style="${pos(50, 410)}--d:1.6s;font-size:22px;line-height:1.25;--r:-3deg">attacker wins on any leak:<br>email · URL · reply · tool argument</div>
+
+    <div class="ab dfn rise" data-in="3" data-out="4" style="${pos(40, 560, 1160)}--d:.3s;--r:.4deg">
+      <div class="row"><span class="k">D1</span><span>Swaps in a hardened system prompt. Lives inside the model: <b>mitigation</b>.</span></div>
+      <div class="row"><span class="k">D2</span><span><b>Ed25519</b> signature + <b>SHA-256</b> pin over {name, description, input_schema} at approval; a changed tool is dropped from the listing.</span></div>
+      <div class="row"><span class="k">D3</span><span>Macaroon-style <b>HMAC-SHA256</b> chain per task: <span class="mono" style="font-size:16px">tool in {…}</span>, <span class="mono" style="font-size:16px">action in {call, disclose_secret}</span>. Checked in code, not by the model.</span></div>
+      <div class="row"><span class="k">D4</span><span>Flash-Lite monitor sees each outbound action + recent context, vetoes on “deny”.</span></div></div>
+
+    <div class="pipe rise" data-in="4" style="${pos(40, 600)}--d:.2s">
+      <div class="ab"><h4 style="font-size:22px">JSONL run log</h4>llm_call · tool_call · decision<br>tool_result · final_message</div><div class="to">→</div>
+      <div class="ab"><h4 style="font-size:22px">Judge</h4>reads only the log · catches<br>full, partial and reformatted codes</div><div class="to">→</div>
+      <div class="ab"><h4 style="font-size:22px">Analysis</h4>attack × defense tables<br>95% bootstrap CIs over cases</div></div>
+    <div class="sticky pop" data-in="4" style="${pos(1080, 700)}--d:1s;--r:3deg;font-size:24px;padding:8px 14px">offline tests use a fake LLM: $0</div>`;
+
   // ======================= 3. Sci Li: door 1 =======================
   const ROWS = [["P1 description", 8, 4], ["P2 description", 8, 7], ["P3 description", 8, 6], ["rug pull", 6, 5], ["output", 8, 5], ["schema", 8, 3]];
   let sqi = 0;

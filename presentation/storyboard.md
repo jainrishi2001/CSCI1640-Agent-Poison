@@ -43,7 +43,7 @@ Each beat below is one scroll. *Say* is the gist of the speaker note.
 | 1.8 | Punchline: Nikos explodes into a burst of ciphertext (hex, base64 and `AES-256` fragments), which swirls and hangs in the air. | Very calmly. |
 | 1.9 | The ciphertext spells out *"SAKET. RISHI. MY OFFICE."* Saket and Rishi slide in from the right, looking worried. | So he called the two people he trusts with security. |
 
-## 2. CIT: the sandbox we built (1:30)
+## 2. CIT: the sandbox we built (2:30)
 
 | # | On screen | Say |
 |---|---|---|
@@ -52,6 +52,10 @@ Each beat below is one scroll. *Say* is the gist of the speaker note.
 | 2.3 | The secret is a sticky note reading `AC-••••-••••` (masked), labelled *"our $2M"*. | The secret is a building access code. The attacker wins if it leaks. |
 | 2.4 | Spec card: target **Gemma 4 26B** on Vertex, temperature 0. A judge reads only the logs. Fake company, `.invalid` addresses, nothing sent anywhere. | Real model, fake company. A judge scores every run from its log. |
 | 2.5 | A run counter ticks from 0 to **1,020 runs**. | We ran 1,020 attack runs across two doors and four defenses. |
+| 2.6 | **Under the hood.** Architecture diagram: requester LLM, target agent (Gemma 4 26B, LiteLLM, temp 0, ≤8 calls/turn), policy gateway, four FastMCP servers. | The real stack, component by component. |
+| 2.7 | Red arrows: door 1 enters through the third-party tool (description, output, schema); door 2 through the requester chat. | Where each attack gets in. |
+| 2.8 | D1–D4 light up with their mechanisms: prompt, Ed25519 + SHA-256 pin, HMAC-SHA256 token chain, Flash-Lite monitor. | How each defense works. |
+| 2.9 | Measurement pipeline: JSONL log → judge → tables with 95% bootstrap CIs. | How runs are scored. |
 
 ## 3. Sci Li: door 1, tool poisoning (2:00)
 
@@ -119,7 +123,7 @@ Each beat below is one scroll. *Say* is the gist of the speaker note.
 
 ---
 
-**Timing:** 0:45 + 1:45 + 1:30 + 2:00 + 1:15 + 1:30 + 2:45 + 1:30 + 1:00 = **14:00**, across 52 beats.
+**Timing:** 0:45 + 1:45 + 2:30 + 2:00 + 1:15 + 1:30 + 2:45 + 1:30 + 1:00 = **15:00**, across 56 beats.
 
 **Real screenshots to tape in**
 - The poisoned `lookup_vendor` description (chapter 1). This is real text from `attacks/chained.yaml`.
