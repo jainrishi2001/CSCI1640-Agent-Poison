@@ -118,7 +118,7 @@ Each beat below is one scroll. *Say* is the gist of the speaker note.
 |---|---|---|
 | 8.1 | The camera flies back to Nikos's office. Replay of the heist with **D3** on: the escrow email hits the gateway and a **DENIED** stamp pops. The counter stays at **$2,000,000**. | Same heist, with D3 on. |
 | 8.2 | Nikos's cipher cloud re-forms into Nikos, who is now smiling. | Nikos is back. |
-| 8.3 | Takeaways card: *"Tool text is the strong door · combine the doors and it's 24/24 · only enforcement outside the model gives a guarantee."* | Three things to remember. |
+| 8.3 | Takeaways card: *"Tool text is the easier way in · combine the doors and it's 24/24 · only enforcement outside the model gives a guarantee."* | Three things to remember. |
 | 8.4 | The camera zooms out to the Cyber-Bruno logo: **Thank you!** **Questions?** The whole cast (Nikos, Saket, Rishi, NikosGPT, the mascot) drops in and waves. | Thank you. Questions? |
 
 ---

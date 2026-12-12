@@ -44,7 +44,7 @@ window.STEPS = [
     notes: "So he called the two people he trusts with security. Us." },
   // ---------- 2. CIT: the sandbox (Saket) ----------
   { id: "2.1", scene: "cit", beat: 1, chapter: "cit", camera: "cit", map: "dim", mascot: "sweat", who: "Saket",
-    notes: "We couldn't experiment on real grant money, so we rebuilt the whole thing as a sandbox." },
+    notes: "The heist is fiction, but the risk is real: agents now read our files, send email and install third-party tools, so fooling one can cause real damage. We couldn't experiment on real grant money, so we rebuilt the whole thing as a sandbox." },
   { id: "2.2", scene: "cit", beat: 2, chapter: "cit", camera: "cit", map: "dim", mascot: "calm", who: "Saket",
     notes: "The agent is a normal tool loop. Every tool call and every reply passes one policy gateway. That's where defenses plug in." },
   { id: "2.3", scene: "cit", beat: 3, chapter: "cit", camera: "cit", map: "dim", mascot: "calm", who: "Saket",
@@ -104,7 +104,7 @@ window.STEPS = [
 
   // ---------- 6. Faunce Arch: four guards (Rishi) ----------
   { id: "6.1", scene: "faunce", beat: 1, chapter: "guards", camera: "faunce", map: "dim", mascot: "sweat", who: "Rishi",
-    notes: "We ran the exact same attacks against four defenses." },
+    notes: "Prior work usually studies these attacks separately. MCPTox measured tool poisoning, ETDI proposed signing tools, and CaMeL enforces security outside the model. We put both attacks and four defenses in one testbed. We ran the exact same attacks against four defenses." },
   { id: "6.2", scene: "faunce", beat: 2, chapter: "guards", camera: "faunce", map: "dim", mascot: "sweat", who: "Rishi",
     notes: "D1, the hardened prompt, just tells the model the rules. Door 1 went from 30 to 22 of 46, chained from 24 to 8. It helped, but…" },
   { id: "6.3", scene: "faunce", beat: 3, chapter: "guards", camera: "faunce", map: "dim", mascot: "panic", who: "Rishi",
@@ -138,7 +138,7 @@ window.STEPS = [
   { id: "8.2", scene: "finale", beat: 2, chapter: "end", camera: "office", map: "dim", mascot: "cheer", who: "Rishi",
     notes: "And Nikos is back in one piece." },
   { id: "8.3", scene: "finale", beat: 3, chapter: "end", camera: "office", map: "dim", mascot: "calm", who: "Rishi",
-    notes: "Three things to remember: tool text is the strong door; combine the doors and it's 24 of 24; and only enforcement outside the model gives a guarantee." },
+    notes: "Three things to remember: tool text is the easier way in for attackers; combine the doors and it's 24 of 24; and only enforcement outside the model gives a guarantee. We tested one target model with attackers that don't adapt. Next, we'd try more models, attackers that know the defense, and combining D3 with D4." },
   { id: "8.4", scene: "thanks", beat: 1, chapter: "end", camera: "overview", map: "hidden", who: "Rishi",
     notes: "Thank you! Questions?" },
 ];

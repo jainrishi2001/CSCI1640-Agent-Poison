@@ -306,7 +306,7 @@
     <div class="caption pop" data-in="2" style="${pos(150, 300)}--d:.4s">Nikos is back.</div>
     <div class="card rise" data-in="3" style="${pos(480, 260, 960)}--r:-1deg;font-size:32px;line-height:1.5;z-index:2">
       <div class="title" style="font-size:40px">Three things to remember</div>
-      1. Tool text is the <span class="hl">strong door</span> (30/46 undefended).<br>
+      1. Tool text is the <span class="hl">easier way in</span> (30/46 undefended).<br>
       2. Combine the doors and it's <span class="hl">24/24</span>.<br>
       3. Only enforcement <span class="hl">outside the model</span> gives a guarantee.</div>`;
 
