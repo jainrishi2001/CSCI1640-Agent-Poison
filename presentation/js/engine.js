@@ -6,7 +6,7 @@
   const chan = "BroadcastChannel" in window ? new BroadcastChannel("deck-sync") : null;
 
   // ---- Fit the 1600x900 canvas to the window ----
-  function fit() { document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1600, innerHeight / 900)); }
+  function fit() { document.documentElement.style.setProperty("--s", Math.min(document.documentElement.clientWidth / 1600, innerHeight / 900)); }
   addEventListener("resize", fit); fit();
 
   // ---- Build scenes, map, mascot, HUD ----
@@ -178,6 +178,27 @@
     locked = true;
     e.deltaY > 0 ? next() : prev();
   }, { passive: false });
+
+  // Touch: tap = next (left quarter = back), swipe left/up = next, right/down = back.
+  // Touch events only, so mouse clicks never move the deck. While pinch-zoomed, a drag pans instead.
+  let touch = null;
+  const zoomed = () => !!window.visualViewport && visualViewport.scale > 1.05;
+  addEventListener("touchstart", e => {
+    const t = e.touches[0];
+    touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null;
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (e.touches.length === 1 && !zoomed() && e.cancelable) e.preventDefault();  // no pull-to-refresh
+  }, { passive: false });
+  addEventListener("touchcancel", () => { touch = null; });
+  addEventListener("touchend", e => {
+    if (!touch || e.touches.length) return;
+    const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+    const held = e.timeStamp - touch.at, dist = Math.max(Math.abs(dx), Math.abs(dy));
+    touch = null;
+    if (dist < 12) { if (held < 500) t.clientX < innerWidth / 4 ? prev() : next(); }
+    else if (dist >= 40 && !zoomed()) (Math.abs(dx) > Math.abs(dy) ? dx : dy) < 0 ? next() : prev();
+  });
 
   if (chan) chan.onmessage = ({ data }) => {
     if (data.type === "next") next();

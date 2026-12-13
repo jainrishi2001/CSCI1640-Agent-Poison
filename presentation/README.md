@@ -17,6 +17,8 @@ Then open http://localhost:8640. Open it through the server: loading the file di
 |---|---|
 | Scroll, → ↓, Space, Page Down | next beat |
 | ← ↑, Page Up | previous beat |
+| Touchscreen: tap, swipe left or up | next beat |
+| Touchscreen: tap the left edge, swipe right or down | previous beat |
 | `N` | speaker note for the current beat |
 | `T` | definitions of the technical terms on the current slide; `T` again hides them |
 | `P` | presenter window with notes and a timer, kept in sync |

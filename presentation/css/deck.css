@@ -1,5 +1,6 @@
 /* ---------- Stage: fixed 1600x900 canvas scaled to fit ---------- */
-html, body { overflow: hidden; background: #E6E0D0; }
+html, body { overflow: hidden; background: #E6E0D0; overscroll-behavior: none; touch-action: manipulation; }
+body { position: fixed; inset: 0; margin: 0; }  /* clips the 1600px canvas, so phones keep their real width */
 #stage {
   position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; overflow: hidden;
   transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: center;
