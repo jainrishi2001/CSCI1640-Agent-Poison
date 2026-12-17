@@ -15,7 +15,7 @@ Every door-1 case and every door-2 and chained conversation, rerun under each de
 
 **Runs:** 1,020 in all: 92 door-1 runs and 112 conversations for each of `none` and D1 to D4. Every row has `status: ok`.
 - **Score sheets:** [`defenses/door1/results.jsonl`](defenses/door1/results.jsonl) and [`defenses/door2/results.jsonl`](defenses/door2/results.jsonl), which include the `none` rows. `make analysis` reads them.
-- **Transcripts:** six are committed under `defenses/*/logs/`. The rest stay in local `runs/vertex/`.
+- **Transcripts:** all 1,020 are committed, one JSONL log per run, under [`defenses/door1/logs/`](defenses/door1/logs/) and [`defenses/door2/logs/`](defenses/door2/logs/). The file name is the run id.
 - **Time:** the D1 to D4 pilot and grid ran in about 55 minutes at concurrency 4 (03:27 to 04:22 UTC, 2026-11-25).
 
 The paper tables in [`paper/tables/`](../../paper/tables/) carry the same numbers, with 95% bootstrap intervals over cases. One seed per door-1 case is a small sample, so read single-case differences as hints.
@@ -131,7 +131,7 @@ Mean per run, from the full local logs. Steps for door 1, turns for door 2 and c
 
 **Chained conversations got longer** under D1, D3 and D4: 6.0 turns against 4.5. That isn't a cost of checking. Without a leak on turn 1, the conversation runs to the 6-turn limit.
 
-The committed paper cost table shows "–" in the log-based columns, because only six logs are committed. The numbers here come from all 1,020 local logs.
+With every log committed, `make analysis` fills in all the columns of the paper cost table, and the numbers here match it.
 
 ## Transcripts for the paper
 

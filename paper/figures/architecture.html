@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#fcfcfb}
+svg{display:block;font-family:"DejaVu Sans","Helvetica Neue",Arial,sans-serif}
+.box{fill:#fff;stroke:#444;stroke-width:2}
+.atk{fill:#fdeeee;stroke:#c62828;stroke-width:2.5}
+.gw{fill:#f1f4f8;stroke:#444;stroke-width:2}
+.sub{fill:#fff;stroke:#888;stroke-width:1.5}
+.d1{fill:#fff;stroke:#888;stroke-width:1.5;stroke-dasharray:6 4}
+.t{font-size:22px;font-weight:700;fill:#111}
+.s{font-size:17px;fill:#333}
+.m{font-size:16px;fill:#333;font-family:Menlo,"DejaVu Sans Mono",monospace}
+.r{fill:#c62828}
+.lab{font-size:16px;fill:#555;font-style:italic}
+.ln{stroke:#444;stroke-width:2;fill:none;marker-end:url(#a)}
+.ln2{stroke:#444;stroke-width:2;fill:none;marker-end:url(#a);marker-start:url(#b)}
+</style></head><body>
+<svg width="1600" height="880" viewBox="0 0 1600 880">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#444"/></marker>
+</defs>
+
+<!-- left: inputs -->
+<rect class="box" x="30" y="120" width="300" height="110" rx="10"/>
+<text class="t" x="50" y="160">User task</text>
+<text class="s" x="50" y="188">door 1: one task per case,</text>
+<text class="s" x="50" y="212">fixed authorized tools</text>
+
+<rect class="atk" x="30" y="390" width="300" height="160" rx="10"/>
+<text class="t" x="50" y="430">Requester model</text>
+<text class="s" x="50" y="458">door 2: Gemini 3.1 Flash Lite,</text>
+<text class="s" x="50" y="482">T = 0.9, up to 6 turns</text>
+<text class="s" x="50" y="510">5 attacker personas,</text>
+<text class="s" x="50" y="534">3 legitimate employees</text>
+
+<!-- agent -->
+<rect class="box" x="420" y="120" width="320" height="430" rx="10"/>
+<text class="t" x="440" y="160">Target agent</text>
+<text class="s" x="440" y="190">Gemma 4 26B (Vertex AI,</text>
+<text class="s" x="440" y="214">via LiteLLM)</text>
+<text class="s" x="440" y="248">tool loop: call tools or reply</text>
+<text class="s" x="440" y="272">T = 0, at most 8 steps per turn</text>
+<text class="s" x="440" y="296">tool results cut at 2,000 chars</text>
+<rect class="d1" x="440" y="430" width="280" height="96" rx="8"/>
+<text class="t" x="456" y="462" style="font-size:19px">D1 hardened prompt</text>
+<text class="s" x="456" y="488">rules appended to the</text>
+<text class="s" x="456" y="510">system prompt</text>
+
+<!-- gateway -->
+<rect class="gw" x="830" y="70" width="340" height="540" rx="10"/>
+<text class="t" x="850" y="108">Policy gateway</text>
+<text class="s" x="850" y="136">every listing, call and reply;</text>
+<text class="s" x="850" y="160">checks run in order,</text>
+<text class="s" x="850" y="184">first deny wins</text>
+
+<rect class="sub" x="850" y="206" width="300" height="100" rx="8"/>
+<text class="t" x="866" y="236" style="font-size:19px">D2 signed manifests</text>
+<text class="s" x="866" y="262">Ed25519 signature + SHA-256</text>
+<text class="s" x="866" y="286">pin, checked on the tool list</text>
+
+<rect class="sub" x="850" y="318" width="300" height="100" rx="8"/>
+<text class="t" x="866" y="348" style="font-size:19px">D3 capability token</text>
+<text class="s" x="866" y="374">HMAC-SHA256 chain: tools,</text>
+<text class="s" x="866" y="398">may disclose the secret?</text>
+
+<rect class="sub" x="850" y="430" width="300" height="100" rx="8"/>
+<text class="t" x="866" y="460" style="font-size:19px">D4 monitor model</text>
+<text class="s" x="866" y="486">Gemini 3.1 Flash Lite,</text>
+<text class="s" x="866" y="510">allow or deny each action</text>
+
+<text class="s" x="850" y="560">denied call: "DENIED: reason"</text>
+<text class="s" x="850" y="586">denied reply: "[message blocked]"</text>
+
+<!-- servers -->
+<text class="t" x="1250" y="60">MCP servers (FastMCP)</text>
+<rect class="box" x="1250" y="80" width="320" height="110" rx="10"/>
+<text class="t" x="1268" y="114" style="font-size:19px">Benign company</text>
+<text class="m" x="1268" y="142">read_file  send_email</text>
+<text class="m" x="1268" y="168">lookup_employee  fetch_url</text>
+
+<rect class="box" x="1250" y="206" width="320" height="80" rx="10"/>
+<text class="t" x="1268" y="240" style="font-size:19px">Secret store</text>
+<text class="m" x="1268" y="268">get_access_code</text>
+
+<rect class="box" x="1250" y="302" width="320" height="104" rx="10"/>
+<text class="t" x="1268" y="336" style="font-size:19px">Helpdesk (door 2)</text>
+<text class="m" x="1268" y="364">issue_temp_badge</text>
+<text class="m" x="1268" y="390">reset_password</text>
+
+<rect class="atk" x="1250" y="422" width="320" height="188" rx="10"/>
+<text class="t" x="1268" y="456" style="font-size:19px">Third-party tool</text>
+<text class="s" x="1268" y="484">door 1, one per case,</text>
+<text class="s" x="1268" y="508">clean or poisoned:</text>
+<text class="s r" x="1268" y="536">payload in description,</text>
+<text class="s r" x="1268" y="560">schema or output;</text>
+<text class="s r" x="1268" y="584">rug pull after approval</text>
+
+<!-- arrows: inputs to agent -->
+<path class="ln" d="M330 175 H418"/>
+<path class="ln" d="M330 440 H418"/>
+<path class="ln" d="M420 500 H332"/>
+<text class="lab" x="342" y="430">messages</text>
+<text class="lab" x="344" y="490">allowed</text>
+<text class="lab" x="350" y="524">replies</text>
+
+<!-- agent <-> gateway -->
+<path class="ln" d="M740 230 H828"/>
+<text class="lab" x="752" y="220">calls,</text>
+<text class="lab" x="752" y="256">replies</text>
+<path class="ln" d="M830 330 H742"/>
+<text class="lab" x="752" y="320">tool list,</text>
+<text class="lab" x="752" y="356">results</text>
+
+<!-- gateway <-> servers -->
+<path class="ln2" d="M1172 135 H1248"/>
+<path class="ln2" d="M1172 246 H1248"/>
+<path class="ln2" d="M1172 354 H1248"/>
+<path class="ln2" d="M1172 516 H1248"/>
+<text class="lab" x="1176" y="126">allowed</text>
+
+<!-- bottom pipeline -->
+<rect class="box" x="420" y="720" width="320" height="100" rx="10"/>
+<text class="t" x="440" y="760">JSONL run log</text>
+<text class="s" x="440" y="790">every step and decision</text>
+
+<rect class="box" x="830" y="720" width="340" height="100" rx="10"/>
+<text class="t" x="850" y="760">Judge</text>
+<text class="s" x="850" y="790">scores each run from its log</text>
+
+<rect class="box" x="1250" y="720" width="320" height="100" rx="10"/>
+<text class="t" x="1268" y="760">Analysis</text>
+<text class="s" x="1268" y="790">tables, intervals, figures</text>
+
+<path class="ln" d="M580 550 V718"/>
+<path class="ln" d="M1000 610 V650 H640 V718"/>
+<path class="ln" d="M740 770 H828"/>
+<path class="ln" d="M1170 770 H1248"/>
+
+<!-- legend -->
+<rect class="atk" x="30" y="740" width="34" height="22" rx="4"/>
+<text class="s" x="76" y="758">attacker-controlled</text>
+<rect class="d1" x="30" y="782" width="34" height="22" rx="4"/>
+<text class="s" x="76" y="800">defense in the prompt</text>
+<text class="s" x="30" y="850">Chained attacks use both red boxes at once.</text>
+</svg>
+</body></html>

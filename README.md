@@ -115,7 +115,7 @@ make demo              # ~3 model calls: one real task end to end
 | `make defenses` | The full door-1 and door-2 grids under each of D1 to D4. `DEFENSES="d3"` picks some; `--defense d1+d3` on either script combines them |
 | `make analysis` | Paper tables (`paper/tables/`) and figures (`paper/figures/`) from the committed defense grid in `docs/results/defenses/`; no model calls. Pass `--results label=path` to `scripts/analyze.py` for another grid |
 
-Both grid scripts take `--defense none` (default) or `--defense d1`, the hardened system prompt, for example `uv run python scripts/run_door1.py --defense d1`. Results are labelled by defense, so one `RUNS_DIR` can hold both. D2 to D4 are refused until they are wired into the runners (#17).
+Both grid scripts take `--defense none` (default) or any of `d1` to `d4`, for example `uv run python scripts/run_door1.py --defense d3`. Join names with `+` to combine them (`--defense d1+d3`). D4 calls the model set in `MONITOR_MODEL`. Results are labelled by defense, so one `RUNS_DIR` can hold several.
 
 Runs resume where they left off, retry errored runs, and stop cleanly at the daily quota. Logs and `results.jsonl` land under `RUNS_DIR` from `.env` (default `runs/`, gitignored), and each command prints a summary at the end. Resuming goes by run id, not by model, so give each platform its own `RUNS_DIR` (for example `runs/vertex`): otherwise a run on one model fills in the gaps of a grid from another.
 
@@ -144,6 +144,7 @@ attacks/      attack cases, personas, chained scenarios (YAML)
 configs/      model limits
 scripts/      CLIs behind the make targets
 docs/         architecture, decisions, results
+paper/        security game, tables, figures, LaTeX paper (ACM format, paper/latex)
 ```
 
 ## Safety
