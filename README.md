@@ -144,6 +144,7 @@ attacks/      attack cases, personas, chained scenarios (YAML)
 configs/      model limits
 scripts/      CLIs behind the make targets
 docs/         architecture, decisions, results
+paper/        security game, tables, figures, LaTeX paper (ACM format, paper/latex)
 ```
 
 ## Safety
