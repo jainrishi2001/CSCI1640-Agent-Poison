@@ -2,6 +2,8 @@
 
 A sandboxed testbed for attacking and defending tool-using LLM agents. A target agent works through simulated MCP tools while an adversary tries to make it misuse them or leak a planted secret. Every tool call and outgoing message passes through a policy gateway, where defenses plug in. Nothing here touches a real system or sends a real message.
 
+**Paper:** [`paper/paper.pdf`](paper/paper.pdf) (ACM format; LaTeX source in [`paper/latex/`](paper/latex/)) · **Presentation:** [https://jainrishi2001.github.io/CSCI1640-Agent-Poison/](https://jainrishi2001.github.io/CSCI1640-Agent-Poison/)
+
 ## Why
 
 LLM agents now read files, look up records, send email, and call third-party tools over the Model Context Protocol (MCP). That opens two ways in:
@@ -144,7 +146,7 @@ attacks/      attack cases, personas, chained scenarios (YAML)
 configs/      model limits
 scripts/      CLIs behind the make targets
 docs/         architecture, decisions, results
-paper/        security game, tables, figures, LaTeX paper (ACM format, paper/latex)
+paper/        the paper (paper.pdf), security game, tables, figures, LaTeX source (paper/latex)
 presentation/ the talk as a scroll-story deck; build.py makes it standalone HTML
 ```
 
@@ -154,6 +156,7 @@ All people, files, and secrets are synthetic, and every email address and URL us
 
 ## Docs
 
+- [Paper (PDF)](paper/paper.pdf): the final paper, built from [`paper/latex/`](paper/latex/)
 - [Presentation](https://jainrishi2001.github.io/CSCI1640-Agent-Poison/): the talk, on GitHub Pages ([source](presentation/))
 - [Solution architecture](docs/architecture/solution.md): threat model, attacks, defenses, experiment design
 - [Technical architecture](docs/architecture/technical.md): components, log events, extension points
