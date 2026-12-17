@@ -318,5 +318,5 @@
     ${who("saket", "happy", "wave", 270, 360, 210, 1, null, "fly-in", "--d:1.2s")}
     ${who("rishi", "happy", "wave", 1110, 360, 210, 1, null, "fly-in", "--d:1.4s")}
     <div class="fly-in" data-in="1" style="${pos(1340, 430)}--d:1.6s">${NikosGPT("helpful", { w: 150 })}</div>
-    <div class="names rise" data-in="1" style="top:730px;--d:1.9s">Saket Saumya &amp; Rishi Jain · github.com/jainrishi2001/CSCI1640-Agent-Poison</div>`;
+    <div class="names rise" data-in="1" style="top:730px;--d:1.9s">Saumya Saket &amp; Rishi Jain · github.com/jainrishi2001/CSCI1640-Agent-Poison</div>`;
 })();
