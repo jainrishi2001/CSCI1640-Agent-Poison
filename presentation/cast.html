@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cast Sheet</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { min-height: 100%; }
+  main { padding: 30px 40px 60px 160px; }
+  h1 { font-size: 64px; margin: 0 0 4px; }
+  .sub { font-family: var(--f-hand); font-size: 30px; color: var(--ink-2); margin: 0 0 24px; }
+  section { margin: 0 0 34px; }
+  h2 { font-family: var(--f-title); font-size: 40px; margin: 0 0 4px; }
+  h2 small { font-family: var(--f-hand); font-weight: 400; font-size: 28px; color: var(--ink-2); margin-left: 10px; }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-end; }
+  .cell { display: flex; flex-direction: column; align-items: center; }
+  .cell .lbl { font-family: var(--f-hand); font-size: 28px; margin-top: 2px; }
+  .card { display: inline-block; }
+</style>
+</head>
+<body class="paper">
+<main>
+  <h1 class="title">Cast sheet</h1>
+  <p class="sub">Check the likenesses. Each character has swappable moods; the exaggerated trait is <span class="hl">highlighted</span>.</p>
+  <div id="sheet"></div>
+</main>
+<script src="js/characters.js"></script>
+<script src="js/mascot.js"></script>
+<script>
+  const { Person, NikosGPT } = window.Cast, { Bruno } = window.Mascot;
+  const rows = [
+    { name: "Nikos", note: "the professor · <span class='hl'>the mustache</span> and dark beard, slicked-back hair, herringbone blazer",
+      cells: [["proud","hips"],["worried","down"],["shocked","up"],["asking","chin"],["angry","down"],["happy","wave"]].map(([m,p]) => [m, Person("nikos", m, p, {w: 180})]) },
+    { name: "Saket", note: "you · <span class='hl'>the full beard</span> and shaved head, white hoodie",
+      cells: [["proud","hips"],["worried","down"],["shocked","up"],["asking","chin"],["happy","wave"]].map(([m,p]) => [m, Person("saket", m, p, {w: 180})]) },
+    { name: "Rishi", note: "<span class='hl'>the big glasses</span> and big grin, grey fleece over a salmon polo",
+      cells: [["proud","hips"],["worried","down"],["shocked","up"],["asking","chin"],["happy","wave"]].map(([m,p]) => [m, Person("rishi", m, p, {w: 180})]) },
+    { name: "NikosGPT", note: "Nikos's assistant agent",
+      cells: ["helpful","thinking","sending","denied"].map(m => [m, NikosGPT(m, {w: 150})]) },
+    { name: "Cyber-Bruno", note: "the mascot (original robot bear; two doors on his chest)",
+      cells: ["calm","sweat","panic","cracked","cheer"].map(m => [m, Bruno(m, {w: 170})]) },
+  ];
+  document.getElementById("sheet").innerHTML = rows.map(r => `
+    <section><h2>${r.name}<small>${r.note}</small></h2>
+      <div class="row">${r.cells.map(([m, svg]) => `<div class="cell">${svg}<div class="lbl">${m}</div></div>`).join("")}</div>
+    </section>`).join("");
+</script>
+</body>
+</html>

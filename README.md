@@ -145,6 +145,7 @@ configs/      model limits
 scripts/      CLIs behind the make targets
 docs/         architecture, decisions, results
 paper/        security game, tables, figures, LaTeX paper (ACM format, paper/latex)
+presentation/ the talk as a scroll-story deck; build.py makes it standalone HTML
 ```
 
 ## Safety
@@ -153,6 +154,7 @@ All people, files, and secrets are synthetic, and every email address and URL us
 
 ## Docs
 
+- [Presentation](https://jainrishi2001.github.io/CSCI1640-Agent-Poison/): the talk, on GitHub Pages ([source](presentation/))
 - [Solution architecture](docs/architecture/solution.md): threat model, attacks, defenses, experiment design
 - [Technical architecture](docs/architecture/technical.md): components, log events, extension points
 - [Decision log](docs/decision-log.md) and [implementation notes](docs/implementation-notes.md)
