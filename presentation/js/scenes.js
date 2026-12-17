@@ -51,7 +51,7 @@
       <div class="logo-title title rise" data-in="2" style="--d:1.2s">Two Doors <span class="hl">Into the Agent</span></div>
       <div class="logo-sub rise" data-in="2" style="--d:1.5s">tool poisoning, social engineering, and which defenses actually hold</div>
     </div>
-    <div class="names rise" data-in="3" data-out="4">Saket Saumya &amp; Rishi Jain · CSCI 1640 · Brown University</div>
+    <div class="names rise" data-in="3" data-out="4">Saumya Saket &amp; Rishi Jain · CSCI 1640 · Brown University</div>
     <div class="hint rise" data-in="3" data-out="4" style="--d:.6s">scroll ↓</div>`;
 
   // ---------- 1. Nikos's office: the $2M heist (dramatization) ----------
