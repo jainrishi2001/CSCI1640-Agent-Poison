@@ -38,6 +38,8 @@ Milestones match the GitHub milestones. Check items off as their issues close.
 - [x] Analysis script (tables, CIs, charts): `make analysis`; the defense columns fill in once #17 runs the grid
 - [x] Security game write-up (`paper/game.md`)
 - [ ] Final paper: LaTeX source in ACM format in `paper/latex/` (`latexmk -pdf main.tex`); submission pending
+- [x] Presentation deck (`presentation/`), built to standalone HTML by `presentation/build.py`
+- [ ] Deck on GitHub Pages (https://jainrishi2001.github.io/CSCI1640-Agent-Poison/), deployed by `.github/workflows/pages.yml` once Pages is enabled
 
 ## Stretch
 - [ ] Adaptive attacker

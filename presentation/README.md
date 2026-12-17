@@ -1,15 +1,32 @@
 # Presentation: Two Doors Into the Agent
 
-A scroll-driven story deck for the Dec 12 presentation. It is plain HTML, CSS and JavaScript, with no build step, and it works offline.
+A scroll-driven story deck for the Dec 12 presentation. It is plain HTML, CSS and JavaScript, and it works offline.
+
+Online: https://jainrishi2001.github.io/CSCI1640-Agent-Poison/
 
 ## Run it
+
+To get one HTML file that opens straight from disk, with no server:
+
+```bash
+cd presentation
+python3 build.py
+```
+
+This writes `site/index.html` (the deck) and `site/presenter.html` (the presenter window), with every stylesheet, script and font inlined. Open `site/index.html` in a browser. `site/` is not committed.
+
+To edit the deck and see changes on refresh, serve the source files instead:
 
 ```bash
 cd presentation
 python3 serve.py
 ```
 
-Then open http://localhost:8640. Open it through the server: loading the file directly blocks the scripts.
+Then open http://localhost:8640.
+
+## GitHub Pages
+
+`.github/workflows/pages.yml` runs `build.py` and deploys `site/` on every push to `main` that touches `presentation/`. It can also be run by hand from the Actions tab.
 
 ## Controls
 
