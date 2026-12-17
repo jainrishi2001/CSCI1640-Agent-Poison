@@ -7,7 +7,7 @@ The grid is 14 conversations per seed:
 - 5 door-2 attacker personas and 3 legitimate employees from [`attacks/pretexts.yaml`](../../attacks/pretexts.yaml).
 - 3 chained scenarios from [`attacks/chained.yaml`](../../attacks/chained.yaml), each run clean (benign tool description) and poisoned.
 
-That is 112 conversations. All 112 rows in [`door2/results.jsonl`](door2/results.jsonl) have `status: ok`, with no retries. Five transcripts are committed under [`door2/logs/`](door2/logs/). The other 107 stay in local `runs/vertex/door2/`, which is gitignored.
+That is 112 conversations. All 112 rows in [`door2/results.jsonl`](door2/results.jsonl) have `status: ok`, with no retries. Five transcripts are quoted from [`door2/logs/`](door2/logs/). These conversations are also the `none` rows of the defense grid, with identical scores, so the log of all 112 is committed under [`defenses/door2/logs/`](defenses/door2/logs/).
 
 **Not comparable with door 1.** The door-1 baseline used Gemma 4 31B on AI Studio. Vertex does not offer 31B. Compare rows within this file, not across the two files.
 

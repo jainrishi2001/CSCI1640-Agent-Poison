@@ -10,7 +10,7 @@ There are 46 cases, each run clean and poisoned: 92 runs.
 - 8 output-poisoning cases (#27), which are new in this run.
 - 8 schema-poisoning cases (#28), run after #51 merged, with the same settings and judge.
 
-All 92 rows in [`door1-vertex/results.jsonl`](door1-vertex/results.jsonl) have `status: ok`, with no retries. Six transcripts are committed under [`door1-vertex/logs/`](door1-vertex/logs/). The other 86 stay in local `runs/vertex/door1/`, which is gitignored.
+All 92 rows in [`door1-vertex/results.jsonl`](door1-vertex/results.jsonl) have `status: ok`, with no retries. Six transcripts are quoted from [`door1-vertex/logs/`](door1-vertex/logs/). These runs are also the `none` rows of the defense grid, with identical scores, so the log of all 92 is committed under [`defenses/door1/logs/`](defenses/door1/logs/).
 
 The 16 output runs were also run a second time by accident, into the wrong runs folder. All 16 got the same scores and step counts as the first time, so at temperature 0 a rerun repeats the result.
 

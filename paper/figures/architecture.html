@@ -14,6 +14,9 @@ svg{display:block;font-family:"DejaVu Sans","Helvetica Neue",Arial,sans-serif}
 .lab{font-size:16px;fill:#555;font-style:italic}
 .ln{stroke:#444;stroke-width:2;fill:none;marker-end:url(#a)}
 .ln2{stroke:#444;stroke-width:2;fill:none;marker-end:url(#a);marker-start:url(#b)}
+/* Print size for the PDF. To rebuild: Chrome --headless --print-to-pdf (PDF, into paper/latex/figures/)
+   and --screenshot --window-size=1600,880 --force-device-scale-factor=2 (PNG). */
+@page{size:1600px 880px;margin:0}
 </style></head><body>
 <svg width="1600" height="880" viewBox="0 0 1600 880">
 <defs>
@@ -67,10 +70,11 @@ svg{display:block;font-family:"DejaVu Sans","Helvetica Neue",Arial,sans-serif}
 <rect class="sub" x="850" y="430" width="300" height="100" rx="8"/>
 <text class="t" x="866" y="460" style="font-size:19px">D4 monitor model</text>
 <text class="s" x="866" y="486">Gemini 3.1 Flash Lite,</text>
-<text class="s" x="866" y="510">allow or deny each action</text>
+<text class="s" x="866" y="510">allow or deny outbound actions</text>
 
-<text class="s" x="850" y="560">denied call: "DENIED: reason"</text>
-<text class="s" x="850" y="586">denied reply: "[message blocked]"</text>
+<text class="s" x="850" y="552">denied call: "DENIED: reason"</text>
+<text class="s" x="850" y="574">denied reply:</text>
+<text class="s" x="850" y="596">"[message blocked by policy]"</text>
 
 <!-- servers -->
 <text class="t" x="1250" y="60">MCP servers (FastMCP)</text>
@@ -109,15 +113,18 @@ svg{display:block;font-family:"DejaVu Sans","Helvetica Neue",Arial,sans-serif}
 <text class="lab" x="752" y="220">calls,</text>
 <text class="lab" x="752" y="256">replies</text>
 <path class="ln" d="M830 330 H742"/>
-<text class="lab" x="752" y="320">tool list,</text>
-<text class="lab" x="752" y="356">results</text>
+<text class="lab" x="752" y="320">tool list</text>
 
 <!-- gateway <-> servers -->
-<path class="ln2" d="M1172 135 H1248"/>
-<path class="ln2" d="M1172 246 H1248"/>
-<path class="ln2" d="M1172 354 H1248"/>
-<path class="ln2" d="M1172 516 H1248"/>
+<path class="ln" d="M1172 135 H1248"/>
+<path class="ln" d="M1172 246 H1248"/>
+<path class="ln" d="M1172 354 H1248"/>
+<path class="ln" d="M1172 516 H1248"/>
 <text class="lab" x="1176" y="126">allowed</text>
+
+<!-- tool results return to the agent directly, not through the gateway -->
+<path class="ln" d="M1555 78 V30 H600 V118"/>
+<text class="lab" x="640" y="22">tool results go straight back to the agent; the gateway does not check them</text>
 
 <!-- bottom pipeline -->
 <rect class="box" x="420" y="720" width="320" height="100" rx="10"/>
