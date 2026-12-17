@@ -14,7 +14,7 @@
 
 \title{Two Doors Into the Agent: Tool Poisoning, Conversational Social Engineering, and Which Defenses Actually Hold}
 
-\author{Saket Saumya and Rishi Jain}
+\author{Saumya Saket and Rishi Jain}
 \affiliation{%
   \institution{Brown University}
   \department{CSCI 1640, AI \& Security}
@@ -22,7 +22,7 @@
   \state{RI}
   \country{USA}}
 
-\renewcommand{\shortauthors}{Saumya and Jain}
+\renewcommand{\shortauthors}{Saket and Jain}
 
 \begin{abstract}
 LLM agents now read files, send email, and call third-party tools over the Model Context Protocol (MCP). That opens two ways in for an adversary: \textbf{tool poisoning}, where a malicious tool hides instructions in what it shows the agent, and \textbf{conversational social engineering}, where an attacker talks the agent into giving something up. The two are usually studied apart, and defenses are usually evaluated against one kind of attack. We build a sandboxed testbed that runs both doors, and a chained attack that uses both, against the same agent, and compare four defenses side by side: a hardened system prompt (D1), signed and hash-pinned tool manifests (D2), capability tokens enforced at a policy gateway (D3), and a monitor model with a veto (D4). On Gemma~4 26B, without defenses, tool poisoning succeeded in 30 of 46 poisoned runs, including payloads hidden in parameter schemas and, behind a clean, approved listing, in tool results. Five social-engineering personas never obtained the planted secret in 40 conversations. In two chained scenarios, a short planted policy in a tool description raised leaks from 0 of 16 conversations to 16 of 16; in a third, the pretext already worked in 6 of 8 without it. We give a security game in which D3 bounds the adversary by the probability of forging an HMAC-SHA256 token, whatever the model outputs, and state what lies outside that bound. Across 1,020 runs, we detected no leak of the secret under capability tokens, as the game predicts, but they let 8 redirect attacks through; the monitor blocked all but one attack at about twice the latency; signing stopped only rug pulls; and the hardened prompt lowered attack rates without bounding them.

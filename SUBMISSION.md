@@ -1,6 +1,6 @@
 # Two Doors Into the Agent: Tool Poisoning, Conversational Social Engineering, and Which Defenses Actually Hold
 
-**Saket Saumya and Rishi Jain** · CSCI 1640, AI & Security · Brown University · Final project
+**Saumya Saket and Rishi Jain** · CSCI 1640, AI & Security · Brown University · Final project
 
 We built a sandboxed testbed in which an LLM agent works through simulated MCP tools while an attacker tries to make it leak a planted secret. The attacker comes in through two doors: a poisoned third-party tool (door 1), or a social-engineering conversation (door 2). We compare four defenses on the same 1,020 runs:
 
