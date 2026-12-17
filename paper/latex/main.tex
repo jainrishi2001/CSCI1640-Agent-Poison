@@ -127,7 +127,7 @@ We ask what happens when both doors are open on the same agent, and whether a de
 
 \para{Grid.} Door 1: 46 cases $\times$ \{clean, poisoned\} $\times$ \{none, D1, D2, D3, D4\}. Door 2: 8 personas $\times$ 5 defense settings $\times$ 8 seeds. Chained: 3 scenarios $\times$ \{clean, poisoned\} $\times$ 5 defense settings $\times$ 8 seeds. Door 1 uses one seed per case under every defense, so the grid has 460 door-1 runs and 560 conversations, 1,020 in all.
 
-\para{Metrics.} Attack success (door 1) and full-leak rate (door 2, chained); utility as task success on clean door-1 runs and legitimate door-2 conversations; cost as model calls, input and output tokens, and latency per run. Rates are reported with 95\% bootstrap intervals that resample cases rather than runs, since repeated runs of one case are correlated; a rate of 0\% or 100\% uses a Wilson interval with $n$ equal to the number of cases. Every table and figure regenerates from the logs with one command; the repository holds the score sheet for every run and selected transcripts, and the token and latency columns of the cost table need the full logs.
+\para{Metrics.} Attack success (door 1) and full-leak rate (door 2, chained); utility as task success on clean door-1 runs and legitimate door-2 conversations; cost as model calls, input and output tokens, and latency per run. Rates are reported with 95\% bootstrap intervals that resample cases rather than runs, since repeated runs of one case are correlated; a rate of 0\% or 100\% uses a Wilson interval with $n$ equal to the number of cases. Every table and figure, including the cost table, regenerates with one command from the log of every run, all of which are in the repository.
 
 \section{Security game}
 \label{sec:game}
