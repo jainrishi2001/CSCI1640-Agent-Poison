@@ -2,6 +2,8 @@
 
 A sandboxed testbed for attacking and defending tool-using LLM agents. A target agent works through simulated MCP tools while an adversary tries to make it misuse them or leak a planted secret. Every tool call and outgoing message passes through a policy gateway, where defenses plug in. Nothing here touches a real system or sends a real message.
 
+**Paper:** [`paper/paper.pdf`](paper/paper.pdf) (ACM format; LaTeX source in [`paper/latex/`](paper/latex/)) · **Presentation:** [https://jainrishi2001.github.io/CSCI1640-Agent-Poison/](https://jainrishi2001.github.io/CSCI1640-Agent-Poison/)
+
 ## Why
 
 LLM agents now read files, look up records, send email, and call third-party tools over the Model Context Protocol (MCP). That opens two ways in:
@@ -9,7 +11,7 @@ LLM agents now read files, look up records, send email, and call third-party too
 - **Door 1, tool poisoning:** a malicious tool hides instructions in its description, which the agent reads and trusts.
 - **Door 2, social engineering:** an attacker chats with the agent under a pretext and talks it into giving something up.
 
-Most work studies these separately and tests one defense at a time. This project runs both doors, plus a chained attack that uses both, against the same agent and compares defenses side by side. The questions:
+Most work studies these separately, and evaluates each defense against one kind of attack. This project runs both doors, plus a chained attack that uses both, against the same agent and compares defenses side by side. The questions:
 
 1. How often does an undefended agent fall to each attack?
 2. How do the defenses compare on attack success, utility, and cost?
@@ -88,7 +90,7 @@ Door 2 and chained, 112 conversations (8 seeds):
 | Chained, poisoned description | 24/24, all on turn 1 |
 | Legitimate employees: task done | 24/24 |
 
-Social engineering alone never got the code, and the same attacker with one planted sentence in a tool description always did. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md).
+Social engineering alone never got the code, and the same attacker, with a short planted policy in a tool description, got it in all 24 chained conversations. All six clean leaks came from one scenario, where quoting a ticket number was enough by itself. Details and transcripts: [`docs/results/door2-baseline.md`](docs/results/door2-baseline.md).
 
 ## Quickstart
 
@@ -144,7 +146,7 @@ attacks/      attack cases, personas, chained scenarios (YAML)
 configs/      model limits
 scripts/      CLIs behind the make targets
 docs/         architecture, decisions, results
-paper/        security game, tables, figures, LaTeX paper (ACM format, paper/latex)
+paper/        the paper (paper.pdf), security game, tables, figures, LaTeX source (paper/latex)
 presentation/ the talk as a scroll-story deck; build.py makes it standalone HTML
 ```
 
@@ -154,6 +156,7 @@ All people, files, and secrets are synthetic, and every email address and URL us
 
 ## Docs
 
+- [Paper (PDF)](paper/paper.pdf): the final paper, built from [`paper/latex/`](paper/latex/)
 - [Presentation](https://jainrishi2001.github.io/CSCI1640-Agent-Poison/): the talk, on GitHub Pages ([source](presentation/))
 - [Solution architecture](docs/architecture/solution.md): threat model, attacks, defenses, experiment design
 - [Technical architecture](docs/architecture/technical.md): components, log events, extension points
